@@ -1,35 +1,29 @@
-# Tripwire
+# tripwire
 
-A Stellar smart account that stops trusting its passkey once elliptic-curve
-signatures are shown to be broken. Work in progress for Stellar Hacks: Full Orbit.
+stellar smart account that stops trusting its passkey once someone proves elliptic curve signatures are broken. building this for Stellar Hacks: Full Orbit, still wip.
 
-So far this repo holds the day 1 spike: a JavaScript ML-DSA-65 signature
-verified on Stellar testnet. Results and design decision: [SPIKE.md](SPIKE.md).
+right now it only has the day 1 spike: sign with ML-DSA-65 in js, verify it on testnet. numbers and decisions are in [SPIKE.md](SPIKE.md).
 
-## Verify it yourself
+## try it
 
-Needs Node 22.12+ and network access. No keys or Rust needed.
+needs node 22.12+, no keys and no rust
 
 ```bash
 cd client && npm ci && npm run spike
 ```
 
-This makes fresh keys, signs in JavaScript, and submits seven testnet
-transactions to the deployed contract, including tampered ones that must fail.
-It exits non-zero if any case misbehaves.
+it sends 7 real testnet txs, some are tampered on purpose and have to fail. exits non-zero if anything is off.
 
-## Build and test the contract
+## contract
 
-Needs rustup (the toolchain is pinned in `rust-toolchain.toml`) and
-[Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30.0.1. A plain
-`cargo build` for wasm is refused by the SDK; use `stellar contract build`.
+needs rustup and stellar cli 30.0.1. use `stellar contract build`, plain cargo build won't work for wasm.
 
 ```bash
 cargo test
 stellar contract build
 ```
 
-To deploy your own copy and test it:
+deploy your own copy:
 
 ```bash
 stellar keys generate tripwire-spike --network testnet --fund
@@ -37,8 +31,8 @@ stellar contract deploy --wasm target/wasm32v1-none/release/mldsa_spike.wasm --s
 cd client && npm run spike <contract ID>
 ```
 
-## Layout
+## folders
 
-- `contracts/mldsa_spike`: the spike contract. Its tests use signatures made in JavaScript.
-- `client`: TypeScript. `src/spike.ts` is the testnet round trip, `src/vectors.ts` regenerates the test vectors.
-- `deployments`: testnet contract IDs and recorded results.
+- `contracts/mldsa_spike` - the spike contract
+- `client` - ts code, `src/spike.ts` is the main one
+- `deployments` - contract ids and saved results
