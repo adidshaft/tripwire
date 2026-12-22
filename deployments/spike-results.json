@@ -1,0 +1,83 @@
+{
+  "contractId": "CAN3QGWMSM63RSOXEU43Y4WMFQMIQNAWUT3CIHCCZF2SGBY2LBSQZIJN",
+  "ranAt": "2026-12-22T21:11:39.045Z",
+  "results": [
+    {
+      "name": "ML-DSA-65, hedged (default)",
+      "passed": true,
+      "outcome": "verified",
+      "txHash": "c9c021d8023031c2466cefc5c36ba230ec03e893224433f1b8aae7e8a6a957e9",
+      "declaredInstructions": 3138569,
+      "usedInstructions": 3018479,
+      "txSizeBytes": 5664,
+      "maxResourceFeeStroops": 19213,
+      "feeChargedStroops": 13993
+    },
+    {
+      "name": "ML-DSA-65, deterministic",
+      "passed": true,
+      "outcome": "verified",
+      "txHash": "1838e79b89b154de7d40606c1795288ab59671ee495d68456d3e077c5a6c85a1",
+      "declaredInstructions": 3138569,
+      "usedInstructions": 3018479,
+      "txSizeBytes": 5664,
+      "maxResourceFeeStroops": 19213,
+      "feeChargedStroops": 13993
+    },
+    {
+      "name": "tampered message",
+      "passed": true,
+      "outcome": "rejected (crypto invalid_input)",
+      "txHash": "b262ce915dd36b46a6bc9634314c34ecd6fe11d70f6fc05737e47736970cca37",
+      "declaredInstructions": 3138569,
+      "usedInstructions": 3002495,
+      "txSizeBytes": 5664,
+      "maxResourceFeeStroops": 19213,
+      "feeChargedStroops": 13983
+    },
+    {
+      "name": "tampered signature",
+      "passed": true,
+      "outcome": "rejected (crypto invalid_input)",
+      "txHash": "d1dbac6a998452bdceb916158679e5073782211cbe371ab3a2036b3253a27f36",
+      "declaredInstructions": 3138569,
+      "usedInstructions": 3002495,
+      "txSizeBytes": 5664,
+      "maxResourceFeeStroops": 19213,
+      "feeChargedStroops": 13983
+    },
+    {
+      "name": "signed with a context string",
+      "passed": true,
+      "outcome": "rejected (crypto invalid_input)",
+      "txHash": "a770f20b50a0bbc4dec92c923ea312951e213226016fcfd71b9d3159e11c4144",
+      "declaredInstructions": 3138569,
+      "usedInstructions": 3002495,
+      "txSizeBytes": 5664,
+      "maxResourceFeeStroops": 19213,
+      "feeChargedStroops": 13983
+    },
+    {
+      "name": "secp256r1 alone",
+      "passed": true,
+      "outcome": "verified",
+      "txHash": "15793f0fb323282563cae6f8559f81c14db9abfaa7444ae3f11467529e25e6e2",
+      "declaredInstructions": 3446926,
+      "usedInstructions": 3314976,
+      "txSizeBytes": 536,
+      "maxResourceFeeStroops": 7614,
+      "feeChargedStroops": 2909
+    },
+    {
+      "name": "ML-DSA-65 + secp256r1",
+      "passed": true,
+      "outcome": "verified",
+      "txHash": "7390ae3c019e4cfbad99c5790532c54d871eadf7b5a4cda13cc1274c2fa6bd0f",
+      "declaredInstructions": 6284132,
+      "usedInstructions": 6043059,
+      "txSizeBytes": 5816,
+      "maxResourceFeeStroops": 20522,
+      "feeChargedStroops": 15268
+    }
+  ]
+}

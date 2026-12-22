@@ -1,0 +1,8 @@
+{
+  "mldsa_spike": {
+    "contractId": "CAN3QGWMSM63RSOXEU43Y4WMFQMIQNAWUT3CIHCCZF2SGBY2LBSQZIJN",
+    "wasmHash": "3b677bc8efb1baaede2d82ae0a248bb961cae9a7c68e7501a709b2577eac9fee",
+    "uploadTx": "c67a79a3aa7974402af39f52fe5f3514566ef5a536c61e49b169d927a9e804dd",
+    "deployTx": "f35f916cf7190b53a7b3d2483036ae0355a507c8a3e87daf4200820490950da5"
+  }
+}

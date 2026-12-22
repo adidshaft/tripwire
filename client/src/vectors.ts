@@ -3,8 +3,7 @@
  * the Rust unit tests check signatures that JavaScript produced.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
-import { sha256 } from "@noble/hashes/sha2.js";
-import { sha512 } from "@noble/hashes/sha2.js";
+import { sha256, sha512 } from "@noble/hashes/sha2.js";
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import { p256PublicKey, signP256 } from "./keys.js";
 
