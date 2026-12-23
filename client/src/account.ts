@@ -1,14 +1,12 @@
 /**
  * Signs calls for an OpenZeppelin smart account (stellar-accounts 0.8.0) with a
- * passkey or an ML-DSA-65 key.
+ * passkey or an ML-DSA-65 key. Runs in Node and in the browser.
  */
-import { randomBytes } from "node:crypto";
-import { p256 } from "@noble/curves/nist.js";
 import { sha256 } from "@noble/hashes/sha2.js";
-import { concatBytes, utf8ToBytes } from "@noble/hashes/utils.js";
+import { concatBytes, randomBytes } from "@noble/hashes/utils.js";
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import { Address, Contract, Operation, buildAuthorizationEntryPreimage, xdr } from "@stellar/stellar-sdk";
-import { p256PublicKey, signMlDsa, signP256 } from "./keys.js";
+import { signMlDsa } from "./keys.js";
 import { address, bytes, networkId, networkPassphrase, server, struct, symbol, u32, vec } from "./stellar.js";
 
 /** A key registered in the account, and how it signs the account's digest. */
@@ -17,10 +15,10 @@ export interface AccountSigner {
   scVal: xdr.ScVal;
   verifier: string;
   keyData: Uint8Array;
-  sign(digest: Uint8Array): Uint8Array;
+  sign(digest: Uint8Array): Uint8Array | Promise<Uint8Array>;
 }
 
-const external = (verifier: string, keyData: Uint8Array) => ({
+export const externalSigner = (verifier: string, keyData: Uint8Array) => ({
   scVal: vec([symbol("External"), address(verifier), bytes(keyData)]),
   verifier,
   keyData,
@@ -30,37 +28,8 @@ const external = (verifier: string, keyData: Uint8Array) => ({
 export function mlDsaSigner(verifier: string, seed: Uint8Array = randomBytes(32)): AccountSigner {
   const { publicKey, secretKey } = ml_dsa65.keygen(seed);
   return {
-    ...external(verifier, sha256(publicKey)),
+    ...externalSigner(verifier, sha256(publicKey)),
     sign: (digest) => concatBytes(publicKey, signMlDsa(digest, secretKey)),
-  };
-}
-
-/**
- * STAND-IN for a real passkey: a secp256r1 key held in software that produces
- * the same WebAuthn data an authenticator would.
- */
-export function softwarePasskey(verifier: string, secretKey = p256.utils.randomSecretKey()): AccountSigner {
-  const credentialId = randomBytes(16);
-  return {
-    ...external(verifier, concatBytes(p256PublicKey(secretKey), credentialId)),
-    sign(digest) {
-      const clientData = utf8ToBytes(
-        JSON.stringify({
-          type: "webauthn.get",
-          challenge: Buffer.from(digest).toString("base64url"),
-          origin: "https://tripwire.example",
-          crossOrigin: false,
-        }),
-      );
-      // Relying party ID hash, flags (user present and verified), counter.
-      const authenticatorData = concatBytes(sha256(utf8ToBytes("tripwire.example")), Uint8Array.of(0x05), new Uint8Array(4));
-      const signature = signP256(concatBytes(authenticatorData, sha256(clientData)), secretKey);
-      return struct({
-        authenticator_data: bytes(authenticatorData),
-        client_data: bytes(clientData),
-        signature: bytes(signature),
-      }).toXdr();
-    },
   };
 }
 
@@ -76,7 +45,7 @@ export interface AccountCall {
   nonce?: bigint;
 }
 
-export const randomNonce = () => randomBytes(8).readBigInt64BE();
+export const randomNonce = () => new DataView(randomBytes(8).buffer).getBigInt64(0);
 
 /** Builds the operation for `call`, authorized by the smart account. */
 export async function signedCall(call: AccountCall): Promise<xdr.Operation> {
@@ -118,7 +87,7 @@ export async function signedCall(call: AccountCall): Promise<xdr.Operation> {
   const signature = struct({
     context_rule_ids: contextRuleIds,
     signers: xdr.ScVal.scvMap([
-      new xdr.ScMapEntry({ key: call.signer.scVal, val: bytes(call.signer.sign(digest)) }),
+      new xdr.ScMapEntry({ key: call.signer.scVal, val: bytes(await call.signer.sign(digest)) }),
     ]),
   });
   return Operation.invokeContractFunction({
@@ -133,7 +102,7 @@ export async function signedCall(call: AccountCall): Promise<xdr.Operation> {
  * Locks an account with a signature the policy checks itself. It uses no account
  * nonce, so someone holding the passkey cannot block it, and anyone can send it.
  */
-export function signedLock(policy: string, account: string, rule: number, mlDsa: AccountSigner): xdr.Operation {
+export async function signedLock(policy: string, account: string, rule: number, mlDsa: AccountSigner) {
   const hash = sha256(
     struct({
       domain: symbol("lock_v1"),
@@ -142,5 +111,5 @@ export function signedLock(policy: string, account: string, rule: number, mlDsa:
       smart_account: address(account),
     }).toXdr(),
   );
-  return new Contract(policy).call("lock_signed", address(account), u32(rule), bytes(mlDsa.sign(hash)));
+  return new Contract(policy).call("lock_signed", address(account), u32(rule), bytes(await mlDsa.sign(hash)));
 }

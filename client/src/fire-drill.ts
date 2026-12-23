@@ -15,41 +15,27 @@
  * `--save` records the run in deployments/fire-drill.json.
  */
 import { writeFileSync } from "node:fs";
-import { sha256 } from "@noble/hashes/sha2.js";
-import { utf8ToBytes } from "@noble/hashes/utils.js";
-import { Contract, nativeToScVal } from "@stellar/stellar-sdk";
-import { type AccountSigner, mlDsaSigner, randomNonce, signedCall, signedLock, softwarePasskey } from "./account.js";
+import { Contract } from "@stellar/stellar-sdk";
+import { type AccountSigner, mlDsaSigner, randomNonce, signedCall, signedLock } from "./account.js";
 import { arm, deployKitWallet } from "./arm.js";
-import { p256PublicKey, signP256 } from "./keys.js";
+import { LIMIT, REFUSED, claimDrillCanary, deployDrillCanary, pay, payment } from "./drill.js";
+import { softwarePasskey } from "./software-passkey.js";
 import {
   type Receipt,
   XLM,
   address,
-  bytes,
-  deploy,
   deployments,
-  deploymentsDir,
   fundedKeypair,
   nativeToken,
-  networkId,
   read,
   send,
   sendOk,
   simulate,
-  struct,
-  symbol,
   txUrl,
   u32,
 } from "./stellar.js";
 
-/** NOT A SECRET. The drill canary's private key is public on purpose. */
-const DRILL_KEY = sha256(utf8ToBytes("Tripwire drill canary: this key is public on purpose"));
-
-const LIMIT = 100n * XLM;
-const OVER_DAILY_LIMIT = 4208;
-const CANARY_TRIPPED = 4205;
-const LOCKED = 4206;
-const UNVALIDATED_CONTEXT = 3002;
+const deploymentsDir = new URL("../../deployments/", import.meta.url);
 
 const started = Date.now();
 const steps: Record<string, unknown>[] = [];
@@ -64,14 +50,6 @@ function report(name: string, receipt: Receipt, refusedWith?: number) {
   const { returnValue, ...rest } = receipt;
   steps.push({ name, ok, expected: refusedWith ? `refused with ${refusedWith}` : "succeeds", ...rest });
 }
-
-const payment = (from: string, to: string, amount: bigint) => [
-  address(from),
-  address(to),
-  nativeToScVal(amount, { type: "i128" }),
-];
-const pay = (from: string, to: string, amount: bigint) =>
-  new Contract(nativeToken).call("transfer", ...payment(from, to, amount));
 
 /** A funded, armed wallet and what its two keys can do with it. */
 async function armedWallet(label: string, canary: string) {
@@ -123,11 +101,7 @@ async function armedWallet(label: string, canary: string) {
 /** Wallet 1: limits, then a canary trip. */
 async function canaryDrill() {
   const hunter = await fundedKeypair();
-  const { contractId: canary, receipt } = await deploy(hunter, deployments.canary.wasmHash, [
-    address(nativeToken),
-    bytes(p256PublicKey(DRILL_KEY)),
-    nativeToScVal("DRILL, the key is public"),
-  ]);
+  const { contractId: canary, receipt } = await deployDrillCanary(hunter);
   report("drill canary: deployed", receipt);
   await sendOk(hunter, pay(hunter.publicKey(), canary, 50n * XLM));
 
@@ -139,7 +113,7 @@ async function canaryDrill() {
   report(
     "wallet 1: passkey pays another 60 XLM, over the limit",
     await send(payer, await passkeyPays(60n * XLM, overNonce), await borrowResources(overNonce)),
-    OVER_DAILY_LIMIT,
+    REFUSED.overLimit,
   );
 
   const disarmNonce = randomNonce();
@@ -155,30 +129,20 @@ async function canaryDrill() {
   report(
     "wallet 1: passkey tries to remove the policy",
     await send(payer, disarm, await borrowResources(disarmNonce)),
-    UNVALIDATED_CONTEXT,
+    REFUSED.rule,
   );
 
   // Signed and valid now, but only sent after the canary trips.
   const heldPayment = await passkeyPays(10n * XLM);
   const heldResources = (await simulate(heldPayment)).transactionData.build();
 
-  const claimMessage = struct({
-    canary: address(canary),
-    claimant: address(hunter.publicKey()),
-    domain: symbol("trip_v1"),
-    network: bytes(networkId),
-  }).toXdr();
-  const claim = new Contract(canary).call(
-    "claim",
-    address(hunter.publicKey()),
-    bytes(signP256(claimMessage, DRILL_KEY)),
-  );
+  const claim = claimDrillCanary(canary, hunter.publicKey());
   report("drill canary: claimed with its published key, standing in for a forged signature", await sendOk(hunter, claim));
   report("drill canary: bounty paid out", await sendOk(hunter, new Contract(canary).call("pay_out")));
   report(
     "wallet 1: passkey pays 10 XLM, signed before the trip",
     await send(payer, heldPayment, heldResources),
-    CANARY_TRIPPED,
+    REFUSED.tripped,
   );
 
   const balance = BigInt(await read(nativeToken, "balance", address(account)));
@@ -195,9 +159,9 @@ async function lockDrill() {
   const heldPayment = await passkeyPays(10n * XLM);
   const heldResources = (await simulate(heldPayment)).transactionData.build();
 
-  const lock = signedLock(deployments.tripwire_policy.contractId, account, dailyRule, wallet.mlDsa);
+  const lock = await signedLock(deployments.tripwire_policy.contractId, account, dailyRule, wallet.mlDsa);
   report("wallet 2: ML-DSA key locks the passkey out", await sendOk(payer, lock));
-  report("wallet 2: passkey pays 10 XLM, signed before the lock", await send(payer, heldPayment, heldResources), LOCKED);
+  report("wallet 2: passkey pays 10 XLM, signed before the lock", await send(payer, heldPayment, heldResources), REFUSED.locked);
   report("wallet 2: ML-DSA key pays 500 XLM", await sendOk(payer, await wallet.mlDsaPays(500n * XLM)));
   await finalState("wallet 2", account, dailyRule, 490n * XLM);
   return account;

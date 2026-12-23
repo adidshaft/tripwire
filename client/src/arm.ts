@@ -5,28 +5,23 @@
  * Arm a NEW wallet and move funds in. In an old one, a token allowance the
  * passkey granted earlier would survive arming, and those cannot be listed.
  *
- * `npm run arm` makes a fresh wallet the way Smart Account Kit does and arms it.
+ * Used by the scripts here and by the web page.
  */
-import { pathToFileURL } from "node:url";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
-import { type AccountSigner, mlDsaSigner, signedCall, softwarePasskey } from "./account.js";
+import { type Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import { type AccountSigner, signedCall } from "./account.js";
 import {
   type Receipt,
-  XLM,
   address,
   bytes,
   deploy,
   deployments,
-  fundedKeypair,
-  nativeToken,
   read,
   sendOk,
   server,
   struct,
   symbol,
-  txUrl,
   u32,
   vec,
 } from "./stellar.js";
@@ -39,12 +34,26 @@ export interface ArmParams {
   token: string;
   canary: string;
   dailyLimit: bigint;
+  /** Rules an interrupted run already added, so that it can carry on. */
+  progress?: ArmProgress;
+  onStep?: (step: ArmStep) => void;
+}
+
+export interface ArmProgress {
+  rootRule?: number;
+  dailyRule?: number;
+  originalRemoved?: boolean;
+}
+
+export interface ArmStep {
+  name: string;
+  receipt: Receipt;
 }
 
 export interface Armed {
   rootRule: number;
   dailyRule: number;
-  steps: { name: string; receipt: Receipt }[];
+  steps: ArmStep[];
 }
 
 /** The passkey's rule in a new Smart Account Kit wallet: any call, no limits. */
@@ -56,16 +65,22 @@ export const deployKitWallet = (payer: Keypair, passkey: AccountSigner) =>
 
 export async function arm(p: ArmParams): Promise<Armed> {
   // A rule we do not know about could give the passkey a way around the policy.
+  const progress = p.progress ?? {};
+  const added = [progress.rootRule, progress.dailyRule].filter((rule) => rule !== undefined).length;
+  const expected = added + (progress.originalRemoved ? 0 : 1);
   const count = await read(p.account, "get_context_rules_count");
-  if (count !== 1) throw new Error(`expected a wallet with only its original rule, found ${count} rules`);
+  if (count !== expected) throw new Error(`expected a wallet with ${expected} rule(s), found ${count}`);
 
   const steps: Armed["steps"] = [];
   const admin = async (name: string, signer: AccountSigner, rule: number, fn: string, args: xdr.ScVal[]) => {
     const operation = await signedCall({ account: p.account, signer, rule, contract: p.account, fn, args });
     const receipt = await sendOk(p.payer, operation);
     steps.push({ name, receipt });
+    p.onStep?.({ name, receipt });
     return receipt.returnValue as { id: number };
   };
+  const addRule = async (name: string, args: xdr.ScVal[]) =>
+    (await admin(name, p.passkey, ORIGINAL_RULE, "add_context_rule", args)).id;
   const rule = (scope: xdr.ScVal[], name: string, signer: AccountSigner, policies: xdr.ScMapEntry[]) => [
     vec(scope),
     nativeToScVal(name),
@@ -74,18 +89,12 @@ export async function arm(p: ArmParams): Promise<Armed> {
     xdr.ScVal.scvMap(policies),
   ];
 
-  const root = await admin(
+  progress.rootRule ??= await addRule(
     "add ML-DSA root rule",
-    p.passkey,
-    ORIGINAL_RULE,
-    "add_context_rule",
     rule([symbol("Default")], "ml-dsa root", p.mlDsa, []),
   );
-  const daily = await admin(
+  progress.dailyRule ??= await addRule(
     "add passkey daily rule",
-    p.passkey,
-    ORIGINAL_RULE,
-    "add_context_rule",
     rule([symbol("CallContract"), address(p.token)], "passkey daily", p.passkey, [
       new xdr.ScMapEntry({
         key: address(deployments.tripwire_policy.contractId),
@@ -99,9 +108,12 @@ export async function arm(p: ArmParams): Promise<Armed> {
     ]),
   );
   // Signed by the ML-DSA key, so a key that does not work cannot lock us out.
-  await admin("remove original passkey rule", p.mlDsa, root.id, "remove_context_rule", [u32(ORIGINAL_RULE)]);
+  if (!progress.originalRemoved) {
+    await admin("remove original passkey rule", p.mlDsa, progress.rootRule, "remove_context_rule", [u32(ORIGINAL_RULE)]);
+    progress.originalRemoved = true;
+  }
 
-  const armed = { rootRule: root.id, dailyRule: daily.id, steps };
+  const armed = { rootRule: progress.rootRule, dailyRule: progress.dailyRule, steps };
   await assertArmed(p, armed);
   return armed;
 }
@@ -121,7 +133,7 @@ export async function assertArmed(p: ArmParams, { rootRule, dailyRule }: Armed) 
     signers.length === 1 &&
     signers[0][0] === "External" &&
     signers[0][1] === verifier &&
-    Buffer.from(signers[0][2]).equals(keyData);
+    bytesToHex(signers[0][2]) === bytesToHex(keyData);
   const checks: Record<string, boolean> = {
     "account runs the expected code": bytesToHex(sha256(wasm)) === deployments.openzeppelin.accountWasmHash,
     "exactly two rules": count === 2,
@@ -134,28 +146,9 @@ export async function assertArmed(p: ArmParams, { rootRule, dailyRule }: Armed) 
     "policy watches the canary": state.canary === p.canary,
     "policy has the limit": state.daily_limit === p.dailyLimit,
     "policy has the ML-DSA lock key":
-      state.lock_verifier === p.mlDsa.verifier && Buffer.from(state.lock_key).equals(p.mlDsa.keyData),
+      state.lock_verifier === p.mlDsa.verifier && bytesToHex(state.lock_key) === bytesToHex(p.mlDsa.keyData),
     "not locked or tripped yet": quantumOnly === false,
   };
   const failed = Object.keys(checks).filter((name) => !checks[name]);
   if (failed.length) throw new Error(`account is not armed: ${failed.join(", ")}`);
-}
-
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const payer = await fundedKeypair();
-  const passkey = softwarePasskey(deployments.openzeppelin.webauthnVerifier);
-  const mlDsa = mlDsaSigner(deployments.mldsa_verifier.contractId);
-  const { contractId: account } = await deployKitWallet(payer, passkey);
-  console.log(`wallet ${account}`);
-  const { steps } = await arm({
-    payer,
-    account,
-    passkey,
-    mlDsa,
-    token: nativeToken,
-    canary: deployments.canary.contractId,
-    dailyLimit: 100n * XLM,
-  });
-  for (const { name, receipt } of steps) console.log(`${name}: ${txUrl(receipt.txHash)}`);
-  console.log("armed: the passkey can only spend 100 XLM a day, the ML-DSA key is root");
 }

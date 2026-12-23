@@ -8,9 +8,9 @@
   },
   "scripts": {
     "fire-drill": "tsx src/fire-drill.ts",
-    "arm": "tsx src/arm.ts",
-    "canary-key": "tsx src/canary-key.ts",
-    "check-canary": "tsx src/canary-key.ts --check",
+    "arm": "tsx src/arm-cli.ts",
+    "canary-key": "tsx src/canary-key-cli.ts",
+    "check-canary": "tsx src/canary-key-cli.ts --check",
     "spike": "tsx src/spike.ts",
     "vectors": "tsx src/vectors.ts",
     "typecheck": "tsc --noEmit"

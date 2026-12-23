@@ -1,5 +1,5 @@
 /** Small helpers for sending testnet transactions and reading the results. */
-import { readFileSync } from "node:fs";
+import { hexToBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 import {
   Account,
   Address,
@@ -14,6 +14,9 @@ import {
   scValToNative,
   xdr,
 } from "@stellar/stellar-sdk";
+import deployments from "../../deployments/testnet.json" with { type: "json" };
+
+export { deployments };
 
 /**
  * Testnet RPC that retries when a request gets no answer. Safe for sending too:
@@ -37,17 +40,15 @@ export const server = new Proxy(new rpc.Server("https://soroban-testnet.stellar.
   },
 });
 export const networkPassphrase = Networks.TESTNET;
-export const networkId = hash(Buffer.from(networkPassphrase));
+export const networkId = hash(utf8ToBytes(networkPassphrase));
 export const nativeToken = Asset.native().contractId(networkPassphrase);
-export const deploymentsDir = new URL("../../deployments/", import.meta.url);
-export const deployments = JSON.parse(readFileSync(new URL("testnet.json", deploymentsDir), "utf8"));
 
 export const XLM = 10_000_000n;
 export const txUrl = (txHash: string) => `https://stellar.expert/explorer/testnet/tx/${txHash}`;
 
 export const u32 = (n: number) => xdr.ScVal.scvU32(n);
 export const symbol = (s: string) => xdr.ScVal.scvSymbol(s);
-export const bytes = (b: Uint8Array) => xdr.ScVal.scvBytes(Buffer.from(b));
+export const bytes = (b: Uint8Array) => xdr.ScVal.scvBytes(b);
 export const address = (a: string) => new Address(a).toScVal();
 export const vec = (items: xdr.ScVal[]) => xdr.ScVal.scvVec(items);
 /** A contract struct: a map with symbol keys in alphabetical order. */
@@ -130,7 +131,7 @@ export async function send(payer: Keypair, operation: xdr.Operation, resources?:
     succeeded,
     contractErrors: [...new Set([...events.matchAll(/"error":\{"contract":(\d+)\}/g)].map((m) => Number(m[1])))],
     instructions: data.resources.instructions,
-    txSizeBytes: Buffer.from(tx.toXDR(), "base64").length,
+    txSizeBytes: atob(tx.toXDR()).length,
     feeChargedStroops: Number(response.resultXdr.feeCharged),
     returnValue: returned && scValToNative(returned),
   };
@@ -148,7 +149,7 @@ export async function deploy(payer: Keypair, wasmHash: string, constructorArgs: 
     payer,
     Operation.createCustomContract({
       address: new Address(payer.publicKey()),
-      wasmHash: Buffer.from(wasmHash, "hex"),
+      wasmHash: hexToBytes(wasmHash),
       constructorArgs,
     }),
   );
