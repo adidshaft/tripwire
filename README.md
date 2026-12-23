@@ -1,6 +1,6 @@
 # tripwire
 
-stellar smart account that stops trusting its passkey once someone proves elliptic curve signatures are broken. building this for Stellar Hacks: Full Orbit, still wip. testnet only.
+stellar smart account that stops trusting its passkey once someone proves elliptic curve signatures are broken. built for Stellar Hacks: Full Orbit. testnet only.
 
 how it works:
 
@@ -9,9 +9,48 @@ how it works:
 - if the bounty gets claimed, every passkey watching that canary is dead, in that same tx. nothing the passkey signs can bring it back
 - you can also lock the passkey yourself with the ML-DSA key, without waiting for the canary
 
-## try it in the browser
+## who its for
 
-**https://tripwire-drill.vercel.app**
+- mainly anyone who'll keep a lot of value in a stellar smart account for years, like custodians or issuers of tokenized funds. the account can outlive the crypto its keys use, and they need a plan that doesn't depend on someone noticing in time
+- smart account kit wallets that already exist. it's the same account contract, so arming one is adding two rules and removing one, no new contract. our script only does it on a wallet it just made, and a new wallet is safer anyway (old token approvals survive, see the limits)
+- other contracts. the canary is public, so anything on stellar can call `is_tripped()` and stop trusting elliptic curve keys at the same moment. only our own policy does that today
+
+nobody uses this yet and i haven't talked to any of these people. it's who i think needs it, not a list of customers.
+
+## whats done and whats not
+
+done, all on testnet:
+
+- the contracts, with attack tests, and a real canary with 1000 test xlm in it
+- arming a wallet, both alarms (canary, or lock by hand), and getting the money out with the ML-DSA key
+- the fire drill, in the browser with webauthn passkeys and in the terminal
+- the scanner, which also reads mainnet
+
+not done:
+
+- nothing of ours is on mainnet, and nothing is audited
+- no wallet app, and no button to arm a wallet you already have
+- not tried with a real fingerprint or phone, or in safari or firefox. only chrome with its virtual passkey
+
+more in [whats mocked, and the limits](#whats-mocked-and-the-limits).
+
+## how to run
+
+nothing to install: **https://tripwire-drill.vercel.app** for the drill (needs a device with a passkey), [/#scan](https://tripwire-drill.vercel.app/#scan) for the scanner (needs nothing).
+
+from a clone. no env variables, no keys, no accounts, the scripts get their own test money from friendbot:
+
+| what | needs | command |
+|---|---|---|
+| browser demo | node 22.12+ | `cd web && npm ci && npm start` |
+| terminal drill, ~2 min | node 22.12+ | `cd client && npm ci && npm run fire-drill` |
+| contract tests | rustup | `cargo test` |
+| build and compare with whats live | rustup, stellar cli 30.0.1, node | `scripts/check-build.sh` |
+| browser test, scanner + both drills, ~3 min | node 22.12+, google chrome | `cd web && npm ci && npm run e2e` |
+
+`npm start` is the one command for the demo, it opens http://localhost:5173. rustup gets the right rust by itself. every other command exits non-zero if something is off, and the drills print a testnet tx link for each step. they use public servers, so a run can fail because one of those is down.
+
+## in the browser
 
 two things on there: check any address, and the fire drill.
 
@@ -51,13 +90,7 @@ on mainnet it was tried on ordinary, multisig and locked accounts, and on 35 rea
 
 ### the fire drill
 
-needs a device with a passkey (touch id, windows hello, a phone...). no account, no extension, no funds. to run it yourself, node 22.12+ and:
-
-```bash
-cd web && npm ci && npm start
-```
-
-opens http://localhost:5173. use `localhost`, passkeys don't work on `127.0.0.1`. takes about 3 min and asks for your passkey 6 times. what you'll see:
+needs a device with a passkey (touch id, windows hello, a phone...). no account, no extension, no funds. if you run it yourself use `localhost`, passkeys don't work on `127.0.0.1`. takes about 3 min and asks for your passkey 6 times. what you'll see:
 
 1. your passkey makes a new smart wallet, with test xlm in it
 2. the page makes an ML-DSA-65 key and gives it to you once, as a recovery file
@@ -178,12 +211,14 @@ storage: every use pushes expiry out to 150 days. if something does get archived
 
 ## build and test
 
-needs rustup and stellar cli 30.0.1. use `stellar contract build`, plain cargo build won't work for wasm.
+needs rustup and stellar cli 30.0.1.
 
 ```bash
 cargo test
-stellar contract build
+scripts/check-build.sh
 ```
+
+the second one builds the contracts, downloads the live ones and compares hashes. to only build use `stellar contract build`, plain cargo build won't work for wasm.
 
 `integration/tests` has the attacks: over limit, `approve`, disarming, nonce burning, wrong keys and so on, against the real openzeppelin account wasm from testnet. canary ones are in `contracts/canary/src/test.rs`.
 
