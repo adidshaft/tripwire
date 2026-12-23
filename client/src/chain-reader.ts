@@ -3,7 +3,7 @@
  * that can sign or send: contract functions are only ever simulated.
  */
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { Account, Asset, Contract, Keypair, Networks, TransactionBuilder, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { Account, Address, Asset, Contract, Keypair, Networks, TransactionBuilder, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { rpcUrl } from "./stellar.js";
 
 export type NetworkName = "testnet" | "mainnet";
@@ -92,6 +92,14 @@ export class ChainReader {
         }),
       ),
     };
+  }
+
+  /** Whether a contract has a persistent storage entry under `key`. */
+  async hasEntry(contract: string, key: xdr.ScVal): Promise<boolean> {
+    const entry = xdr.LedgerKey.contractData(
+      new xdr.LedgerKeyContractData({ contract: new Address(contract).toScAddress(), key, durability: xdr.ContractDataDurability.persistent }),
+    );
+    return (await this.ask((server) => server.getLedgerEntries(entry))).entries.length > 0;
   }
 
   /** Runs a contract function without sending anything. */

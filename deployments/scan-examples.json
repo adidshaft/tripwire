@@ -96,7 +96,7 @@
     "address": "GDUKMGUGDZQK6YHYA5Z6AY2G4XDSZPSZ3SW5UN3ARVMO6QSRDWP5YLEX",
     "network": "mainnet",
     "expect": "exposed",
-    "says": "One Ed25519 key"
+    "says": "One Ed25519 key is enough"
   },
   {
     "name": "multisig account, circle's usdc issuer",
@@ -111,5 +111,75 @@
     "network": "mainnet",
     "expect": "none",
     "says": "Locked"
+  },
+  {
+    "name": "lobstr's vault marker, text dressed up as a key",
+    "address": "GA2T6GR7VXXXBETTERSAFETHANSORRYXXXPROTECTEDBYLOBSTRVAULT",
+    "network": "mainnet",
+    "expect": "none",
+    "says": "Locked"
+  },
+  {
+    "name": "the all-zero key",
+    "address": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+    "network": "mainnet",
+    "expect": "none",
+    "says": "Locked"
+  },
+  {
+    "name": "both keys behind a tripped tripwire, so nobody can use it",
+    "address": "CDEDMDFGIXH66XNIEKGMGKGLRYU66PIJRCMQIQCUGAWEUAI3ELQZEBTX",
+    "network": "testnet",
+    "expect": "none",
+    "says": "Locked"
+  },
+  {
+    "name": "tripwire limit bigger than the balance",
+    "address": "CDTYKSX56TWYETDLCTKRBGWN4535ITFYMO2V7CNY6O666GSZQEXPFK4K",
+    "network": "testnet",
+    "expect": "partly",
+    "says": "limit is too high"
+  },
+  {
+    "name": "tripwire but no post-quantum owner",
+    "address": "CAABKCEX7CX4JW3JC7YPISQMCDX5EQMJ57M2PTZQUCEAEY7AKL6BAGMU",
+    "network": "testnet",
+    "expect": "partly",
+    "says": "no working owner key"
+  },
+  {
+    "name": "tripped, and the passkey can still deploy contracts",
+    "address": "CAKTQFN6QAHYZQKWY2IWRZ7CDNV7ZKMBPXXGDUCOQYOND6RCDGXA5IOF",
+    "network": "testnet",
+    "expect": "partly",
+    "says": "deploy contracts"
+  },
+  {
+    "name": "limit that refills every hour",
+    "address": "CD6WFLZWWZTT3EN5VJSITERFUJ5NSZRTSQ63B3MZUO4OKE62JFZKOAKR",
+    "network": "testnet",
+    "expect": "partly",
+    "says": "limit"
+  },
+  {
+    "name": "the only signer is an account nobody can sign for",
+    "address": "CCZKGNPBZVD7C7WLJKJCCKNU5K2BCPEHD4RAJJJ24JKHREDH2JPYRNWE",
+    "network": "testnet",
+    "expect": "none",
+    "says": "Locked"
+  },
+  {
+    "name": "account that opens with a hash lock",
+    "address": "GAZWD2LSOTPP5X222N6UVNGU66ICFPQ7WQXCZMHTSM4IL2MVXSO4BLJT",
+    "network": "testnet",
+    "expect": "none",
+    "says": "Opens without a signature"
+  },
+  {
+    "name": "passkey free to use one other contract",
+    "address": "CDFSUQNJOXXSOPVACM7VHQFMXMEPBFBBLJCCB2SRPZA52Q5XGZEOMM3Y",
+    "network": "testnet",
+    "expect": "exposed",
+    "says": "does not reach the wallet's own tokens"
   }
 ]

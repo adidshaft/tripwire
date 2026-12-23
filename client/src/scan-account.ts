@@ -1,5 +1,7 @@
 /** Scans a classic Stellar account, a G address. */
+import { StrKey } from "@stellar/stellar-sdk";
 import type { ChainReader } from "./chain-reader.js";
+import { canSign } from "./ed25519-key.js";
 import { amountText, dollarPrice } from "./money.js";
 import type { Fact, Holding, Key, KeyKind, Report } from "./scan.js";
 
@@ -10,6 +12,31 @@ const SIGNERS: Record<string, { type: string; kind: KeyKind }> = {
   sha256_hash: { type: "Hash lock: opens with a secret and not a signature", kind: "hash" },
   preauth_tx: { type: "One transaction approved in advance", kind: "hash" },
 };
+
+type Signer = { key: string; type: string; weight: number };
+
+const NEVER_SIGNS = "Not a working key: no signature can ever match it";
+
+function readKey({ key, type, weight }: Signer, account: string): Key {
+  const known = SIGNERS[type] ?? { type, kind: "unknown" as const };
+  const dead = type === "ed25519_public_key" && !canSign(StrKey.decodeEd25519PublicKey(key));
+  return {
+    ...(dead ? { type: NEVER_SIGNS, kind: "dead" as const } : known),
+    id: key,
+    detail: `weight ${weight}${key === account ? ", the account's own key" : ""}`,
+  };
+}
+
+/** Who can sign for an account as a smart account's signer. Contracts accept only its Ed25519 keys. */
+export async function delegateKind(chain: ChainReader, address: string): Promise<KeyKind> {
+  const account = await chain.horizon(`accounts/${address}`);
+  // Not funded yet: whoever has the key can still create it.
+  if (!account) return canSign(StrKey.decodeEd25519PublicKey(address)) ? "classical" : "dead";
+  const weight = (account.signers as Signer[])
+    .filter((signer) => readKey(signer, address).kind === "classical")
+    .reduce((sum, signer) => sum + signer.weight, 0);
+  return weight >= Math.max(account.thresholds.med_threshold, 1) ? "classical" : "dead";
+}
 
 export async function scanAccount(chain: ChainReader, address: string): Promise<Report> {
   const { horizon, explorer } = chain.config;
@@ -30,18 +57,18 @@ export async function scanAccount(chain: ChainReader, address: string): Promise<
       headline: "Nothing here",
       reason: `There is no account at this address on ${chain.network}. It was never funded, or it was merged into another account.`,
       facts: [publicKeyFact],
-      notes: ["If it is ever funded, it starts out controlled by its Ed25519 key, so it would be exposed."],
+      notes: canSign(StrKey.decodeEd25519PublicKey(address))
+        ? ["If it is ever funded, it starts out controlled by its Ed25519 key, so it would be exposed."]
+        : ["No signature can ever match this address, so anything sent to it would be stuck."],
     };
   }
 
   const source = `${horizon}/accounts/${address}`;
-  const signers: { key: string; type: string; weight: number }[] = account.signers;
+  const signers: Signer[] = account.signers;
   const active = signers.filter(({ weight }) => weight > 0);
   const { low_threshold: low, med_threshold: medium, high_threshold: high } = account.thresholds;
-  const keys = active.map(({ key, type, weight }): Key => {
-    const known = SIGNERS[type] ?? { type, kind: "unknown" as const };
-    return { ...known, id: key, detail: `weight ${weight}${key === address ? ", the account's own key" : ""}` };
-  });
+  const keys = active.map((signer) => readKey(signer, address));
+  const working = keys.filter(({ kind }) => kind !== "dead");
   const weightOf = (...kinds: KeyKind[]) =>
     active.reduce((sum, { weight }, i) => sum + (kinds.includes(keys[i].kind) ? weight : 0), 0);
   const classical = weightOf("classical");
@@ -53,13 +80,19 @@ export async function scanAccount(chain: ChainReader, address: string): Promise<
   const facts: Fact[] = [
     publicKeyFact,
     {
-      text: active.length
-        ? `${count(active.length, "key")} can sign: ${describe(keys)}. Together the Ed25519 ones weigh ${classical}.`
-        : "No key can sign. Every key on the account has weight 0.",
+      text: working.length
+        ? `${count(working.length, "key")} can sign: ${describe(working)}. The Ed25519 ones weigh ${classical} in all.`
+        : "No key can sign. Every key on the account has weight 0, or is not a working key.",
       href: source,
     },
     { text: `Payments need weight ${toPay}, changing the keys needs ${toChangeKeys} (thresholds ${low}/${medium}/${high}).`, href: source },
   ];
+  if (working.length < keys.length) {
+    facts.push({
+      text: `${count(keys.length - working.length, "key")} on it can never sign. It is either not a valid Ed25519 key or one that Stellar refuses. Some wallets add one as a label.`,
+      href: source,
+    });
+  }
   if (active.length && signers.some(({ key, weight }) => key === address && weight === 0)) {
     facts.push({ text: "The key in the address itself is switched off (weight 0). The other keys control the account.", href: source });
   }
@@ -74,7 +107,7 @@ export async function scanAccount(chain: ChainReader, address: string): Promise<
       href: `${horizon}/assets?asset_issuer=${address}`,
     });
   }
-  const report = { ...base, facts, keys, holdings, notes };
+  const report = { ...base, facts, keys, holdings, notes, issuer: codes.length > 0 };
 
   if (total < Math.min(toPay, toChangeKeys)) {
     return {
@@ -86,14 +119,14 @@ export async function scanAccount(chain: ChainReader, address: string): Promise<
     };
   }
   if (classical >= Math.min(toPay, toChangeKeys)) {
-    const several = active.length > 1;
+    const several = active.every(({ weight }, i) => keys[i].kind !== "classical" || weight < Math.min(toPay, toChangeKeys));
     return {
       ...report,
       verdict: "exposed",
       headline: "Exposed",
       reason: several
         ? "Ed25519 keys alone can move everything here. Needing several of them does not help: a quantum computer that can forge one can forge the rest the same way."
-        : "One Ed25519 key can move everything here. A quantum computer big enough to forge its signatures could empty the account.",
+        : "One Ed25519 key is enough to move everything here. A quantum computer big enough to forge its signatures could empty the account.",
     };
   }
   if (keys.some(({ kind }) => kind === "unknown")) {
@@ -104,12 +137,21 @@ export async function scanAccount(chain: ChainReader, address: string): Promise<
       reason: "This account has a kind of signer the scanner does not know.",
     };
   }
+  if (!classical) {
+    return {
+      ...report,
+      verdict: "none",
+      headline: "Opens without a signature",
+      reason:
+        "No Ed25519 key works here, so there is no signature to forge. It opens with a hash lock's secret or a transaction approved in advance. A hash lock is only safe until it is used: that shows its secret to everyone.",
+    };
+  }
   return {
     ...report,
     verdict: "partly",
     headline: "Partly protected",
     reason:
-      "The Ed25519 keys are not enough on their own to pay out or change the keys. A hash lock or a transaction approved in advance has to come first. This is a weak kind of safety: it is gone once the hash lock's secret is used.",
+      "The Ed25519 keys are not enough on their own to pay out or change the keys. They also need a hash lock's secret or a transaction approved in advance. This is a weak kind of safety: using the hash lock shows its secret to everyone.",
   };
 }
 

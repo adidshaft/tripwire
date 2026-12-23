@@ -26,7 +26,7 @@ export function App() {
           Fire drill
         </a>
       </nav>
-      {route.view === "scan" && <ScanPage network={route.network} address={route.address} />}
+      {route.view === "scan" && <ScanPage network={route.network} address={route.address} secret={route.secret} />}
       {(drillOpened || route.view === "drill") && (
         <div hidden={route.view !== "drill"}>
           <DrillPage />

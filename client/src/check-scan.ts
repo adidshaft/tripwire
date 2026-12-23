@@ -69,6 +69,8 @@ async function addRule(payer: Keypair, account: string, by: AccountSigner, signe
   await sendOk(payer, await signedCall({ account, signer: by, rule: 0, contract: account, fn: "add_context_rule", args }));
 }
 
+const writeExamples = (made: Example[]) => writeFileSync(file, `${JSON.stringify([...made, ...fixed], null, 2)}\n`);
+
 type Recipe = [name: string, expect: Verdict, says: string | undefined, make: (payer: Keypair) => Promise<string>];
 
 const tripwireParams = (canary: string, mlDsa: AccountSigner) =>
@@ -141,12 +143,27 @@ const fixed: Example[] = [
   { name: "the tripwire policy", address: deployments.tripwire_policy.contractId, network: "testnet", expect: "none", says: "Can't read this contract" },
   { name: "XLM's token contract", address: nativeToken, network: "testnet", expect: "none", says: "token contract" },
   { name: "the real canary's address, on the wrong network", address: deployments.canary.contractId, network: "mainnet", expect: "none", says: "Nothing here" },
-  { name: "ordinary account, anchorusd's issuer", address: "GDUKMGUGDZQK6YHYA5Z6AY2G4XDSZPSZ3SW5UN3ARVMO6QSRDWP5YLEX", network: "mainnet", expect: "exposed", says: "One Ed25519 key" },
+  { name: "ordinary account, anchorusd's issuer", address: "GDUKMGUGDZQK6YHYA5Z6AY2G4XDSZPSZ3SW5UN3ARVMO6QSRDWP5YLEX", network: "mainnet", expect: "exposed", says: "One Ed25519 key is enough" },
   { name: "multisig account, circle's usdc issuer", address: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN", network: "mainnet", expect: "exposed", says: "Needing several" },
   { name: "locked account, aqua's issuer", address: "GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA", network: "mainnet", expect: "none", says: "Locked" },
+  // Not on the curve, and a point of small order. Neither can be forged for.
+  { name: "lobstr's vault marker, text dressed up as a key", address: "GA2T6GR7VXXXBETTERSAFETHANSORRYXXXPROTECTEDBYLOBSTRVAULT", network: "mainnet", expect: "none", says: "Locked" },
+  { name: "the all-zero key", address: "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF", network: "mainnet", expect: "none", says: "Locked" },
+  // Testnet wallets a reviewer made to catch the scanner out. All of these once got a wrong or overconfident answer.
+  { name: "both keys behind a tripped tripwire, so nobody can use it", address: "CDEDMDFGIXH66XNIEKGMGKGLRYU66PIJRCMQIQCUGAWEUAI3ELQZEBTX", network: "testnet", expect: "none", says: "Locked" },
+  { name: "tripwire limit bigger than the balance", address: "CDTYKSX56TWYETDLCTKRBGWN4535ITFYMO2V7CNY6O666GSZQEXPFK4K", network: "testnet", expect: "partly", says: "limit is too high" },
+  { name: "tripwire but no post-quantum owner", address: "CAABKCEX7CX4JW3JC7YPISQMCDX5EQMJ57M2PTZQUCEAEY7AKL6BAGMU", network: "testnet", expect: "partly", says: "no working owner key" },
+  { name: "tripped, and the passkey can still deploy contracts", address: "CAKTQFN6QAHYZQKWY2IWRZ7CDNV7ZKMBPXXGDUCOQYOND6RCDGXA5IOF", network: "testnet", expect: "partly", says: "deploy contracts" },
+  { name: "limit that refills every hour", address: "CD6WFLZWWZTT3EN5VJSITERFUJ5NSZRTSQ63B3MZUO4OKE62JFZKOAKR", network: "testnet", expect: "partly", says: "limit" },
+  { name: "the only signer is an account nobody can sign for", address: "CCZKGNPBZVD7C7WLJKJCCKNU5K2BCPEHD4RAJJJ24JKHREDH2JPYRNWE", network: "testnet", expect: "none", says: "Locked" },
+  { name: "account that opens with a hash lock", address: "GAZWD2LSOTPP5X222N6UVNGU66ICFPQ7WQXCZMHTSM4IL2MVXSO4BLJT", network: "testnet", expect: "none", says: "Opens without a signature" },
+  { name: "passkey free to use one other contract", address: "CDFSUQNJOXXSOPVACM7VHQFMXMEPBFBBLJCCB2SRPZA52Q5XGZEOMM3Y", network: "testnet", expect: "exposed", says: "does not reach the wallet's own tokens" },
 ];
 
-if (process.argv.includes("--new")) {
+if (!process.argv.includes("--new")) {
+  const saved: Example[] = JSON.parse(readFileSync(file, "utf8"));
+  writeExamples(saved.filter(({ name }) => recipes.some(([recipe]) => recipe === name)));
+} else {
   const made: Example[] = [];
   // A few at a time, to go easy on testnet.
   for (let i = 0; i < recipes.length; i += 4) {
@@ -160,7 +177,7 @@ if (process.argv.includes("--new")) {
       )),
     );
   }
-  writeFileSync(file, `${JSON.stringify([...made, ...fixed], null, 2)}\n`);
+  writeExamples(made);
 }
 
 const examples: Example[] = JSON.parse(readFileSync(file, "utf8"));

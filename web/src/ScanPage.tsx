@@ -1,7 +1,7 @@
 /** The scanner: paste an address, see whether a forger could empty it. Read-only. */
 import { useEffect, useRef, useState } from "preact/hooks";
 import { type NetworkName, Unreachable } from "../../client/src/chain-reader.js";
-import { type Report, parseAddress, scan } from "../../client/src/scan.js";
+import { type Report, SECRET_WARNING, parseAddress, scan } from "../../client/src/scan.js";
 import examples from "../../deployments/scan-examples.json" with { type: "json" };
 import { ScanResult } from "./ScanResult.js";
 import { scanLink } from "./route.js";
@@ -21,7 +21,7 @@ type State =
   | { status: "failed"; problem: string; again: boolean }
   | { status: "done"; report: Report };
 
-export function ScanPage({ network, address }: { network?: NetworkName; address?: string }) {
+export function ScanPage({ network, address, secret }: { network?: NetworkName; address?: string; secret?: boolean }) {
   const [input, setInput] = useState(address ?? "");
   const [chosen, setChosen] = useState<NetworkName>(network ?? "mainnet");
   const [state, setState] = useState<State>({ status: "idle" });
@@ -63,9 +63,9 @@ export function ScanPage({ network, address }: { network?: NetworkName; address?
       void start(network, address);
     } else {
       latest.current++;
-      setState({ status: "idle" });
+      setState(secret ? { status: "failed", problem: SECRET_WARNING, again: false } : { status: "idle" });
     }
-  }, [network, address]);
+  }, [network, address, secret]);
 
   const submit = (event: Event) => {
     event.preventDefault();
@@ -130,7 +130,7 @@ export function ScanPage({ network, address }: { network?: NetworkName; address?
           <div class="error" role="alert">
             <p>{state.problem}</p>
             {state.again && (
-              <button type="button" class="link" onClick={() => void start(chosen, input)}>
+              <button type="button" class="link" onClick={() => void start(network!, address!)}>
                 Try again
               </button>
             )}
@@ -150,11 +150,11 @@ const VerdictKey = () => (
       <dt class="exposed">Exposed</dt>
       <dd>Forged elliptic curve signatures (Ed25519 or a passkey) are enough to act without a limit.</dd>
       <dt class="partly">Partly protected</dt>
-      <dd>They are enough for something, but not everything. Usually the forger can spend up to a daily limit.</dd>
+      <dd>They are enough for something, but a limit holds them back. Usually that is a daily spending limit.</dd>
       <dt class="protected">Protected</dt>
       <dd>Every way in needs a post-quantum key, or is shut for good.</dd>
       <dt class="none">No verdict</dt>
-      <dd>There is nothing to judge, or the scanner cannot read it. It says so and does not guess.</dd>
+      <dd>There is nothing to judge, nobody can use it, or the scanner cannot read it. It says which.</dd>
     </dl>
     <p>
       It looks at signatures and nothing else. It does not know about stolen devices, leaked keys, scams or bugs in a

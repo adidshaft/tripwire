@@ -3,16 +3,18 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { scValToNative, type xdr } from "@stellar/stellar-sdk";
 import { type ChainReader, CallFailed, type Executable } from "./chain-reader.js";
 import { DRILL_PUBLIC_KEY } from "./drill.js";
+import { canSign } from "./ed25519-key.js";
 import { type CodeKind, kindOfCode } from "./known-code.js";
 import { USDC_ISSUER, amountText, dollarPrice, fromUnits, usdcContract } from "./money.js";
+import { delegateKind } from "./scan-account.js";
 import { type Fact, type Holding, type Key, type Report, type Rule, type TripwireState, hex } from "./scan.js";
-import { address as addressArg, deployments, u32 } from "./stellar.js";
+import { address as addressArg, deployments, symbol, u32, vec } from "./stellar.js";
 
 /** Rule IDs count up for good. A wallet with more than this many was not made by hand. */
 const MAX_RULES = 200;
 /** The CLI wants an account to simulate from. This is the zero key, which nobody can sign for. */
 const ANY_ACCOUNT = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
-const SECONDS_PER_LEDGER = 5.5; // roughly
+const SECONDS_PER_LEDGER = 5; // measured in December 2026, both networks
 
 interface RawRule {
   id: number;
@@ -128,7 +130,8 @@ async function scanSmartAccount(chain: ChainReader, base: Base, nextId: unknown)
   const tokens = await readTokens(chain, base.address, active);
   const judged = await Promise.all(active.map((rule) => judgeRule(chain, base.address, rule, tokens)));
   const rules = judged.map(({ rule }) => rule);
-  const tripwires = judged.flatMap(({ tripwire }) => tripwire ?? []);
+  // The one that still lets something through comes first.
+  const tripwires = judged.flatMap(({ tripwire }) => tripwire ?? []).sort((a, b) => Number(a.shut) - Number(b.shut));
 
   const price = await dollarPrice(chain);
   const holdings = tokens.map((token): Holding => {
@@ -141,6 +144,11 @@ async function scanSmartAccount(chain: ChainReader, base: Base, nextId: unknown)
     ...rules.map(({ id, name, covers, forger }) => ({ text: `Rule ${id} (“${name}”) covers ${covers}. ${forger}` })),
     ...judged.flatMap(({ facts }) => facts),
   ];
+  if (tripwires.length > 1) facts.push({ text: `It has ${tripwires.length} Tripwire rules. The panel shows the one that allows the most.` });
+  for (const { id, valid_until } of active) {
+    if (valid_until == null) continue;
+    facts.push({ text: `Rule ${id} expires in ${duration(((valid_until - ledger) * SECONDS_PER_LEDGER) / 86_400)}. After that it no longer counts, and the verdict can change.` });
+  }
   if (expired.length) {
     facts.push({ text: `${expired.length} more rule(s) have expired and no longer count.`, href: base.explorer });
   }
@@ -150,12 +158,13 @@ async function scanSmartAccount(chain: ChainReader, base: Base, nextId: unknown)
   ];
   if (rules.some(({ keys }) => keys.some(({ kind }) => kind === "post-quantum"))) {
     notes.push("The post-quantum parts are this project's own contracts. They are not audited.");
+    notes.push("Nobody checked that someone still has the post-quantum key. The chain only holds a hash of it.");
     notes.push("Stellar's validators sign with Ed25519 too. No wallet can fix that.");
   }
   return {
     ...base,
     what: tripwires.length ? "Tripwire wallet, an OpenZeppelin smart account" : what,
-    ...verdictOf(rules, tripwires.length > 0),
+    ...verdictOf(judged, tripwires.length > 0),
     facts,
     rules,
     tripwire: tripwires[0],
@@ -169,47 +178,62 @@ async function scanSmartAccount(chain: ChainReader, base: Base, nextId: unknown)
   };
 }
 
-function verdictOf(rules: Rule[], tripwire: boolean): Pick<Report, "verdict" | "headline" | "reason"> {
-  const has = (outcome: Rule["outcome"]) => rules.some((rule) => rule.outcome === outcome);
-  if (has("open")) {
+function verdictOf(judged: Judged[], tripwire: boolean): Pick<Report, "verdict" | "headline" | "reason"> {
+  const which = (outcome: Rule["outcome"]) => judged.filter(({ rule }) => rule.outcome === outcome);
+  const open = which("open");
+  if (open.length) {
+    const elsewhere = open.every(({ reaches }) => reaches === "another contract");
     return {
       verdict: "exposed",
       headline: "Exposed",
-      reason:
-        "At least one rule lets elliptic curve keys act without a limit this scanner can see. A quantum computer that can forge those signatures could use it.",
+      reason: elsewhere
+        ? `Elliptic curve keys can use ${open.map(({ rule }) => rule.covers.replace("calls to ", "")).join(" and ")} in this wallet's name with no limit. A forger could too. That does not reach the wallet's own tokens, but the scanner cannot tell what the other contract holds for it.`
+        : "At least one rule lets elliptic curve keys act without a limit. A quantum computer that can forge those signatures could use it.",
     };
   }
-  if (has("unknown") || !rules.length) {
+  if (which("unknown").length || !judged.length) {
     return {
       verdict: "none",
       headline: "Can't tell",
-      reason: rules.length
+      reason: judged.length
         ? "Part of this wallet uses a key or a policy the scanner does not know, and that part decides the answer."
         : "This wallet has no active rules, so no key can use it at the moment.",
     };
   }
-  if (has("limited")) {
+  const limited = which("limited");
+  const ownerRule = which("needs-pq").some(({ reaches }) => reaches === "everything");
+  const beyond = ownerRule ? "Anything more needs a post-quantum key." : "Nobody can do more than that, or change the wallet: it has no working owner key.";
+  if (limited.length) {
+    const tooHigh = limited.some(({ emptiesNow }) => emptiesNow);
+    return {
+      verdict: "partly",
+      headline: tooHigh ? "Partly protected, but the limit is too high" : "Partly protected",
+      reason: tooHigh
+        ? `An elliptic curve key can spend up to a limit, and the limit is as big as the balance or bigger. Right now a forger could take all of that token in one go. ${beyond}`
+        : `An elliptic curve key can still spend up to a limit, so a forger could too. ${beyond}`,
+    };
+  }
+  if (which("narrow").length) {
     return {
       verdict: "partly",
       headline: "Partly protected",
-      reason: tripwire
-        ? "An elliptic curve key can still spend up to a limit, so a forger could too. Going past the limit, or changing the wallet, needs a post-quantum key."
-        : "An elliptic curve key can still act within a limit, so a forger could too.",
+      reason: `Forged elliptic curve signatures are enough to deploy contracts in this wallet's name, but not to spend. ${beyond}`,
     };
   }
-  if (!rules.some(({ keys }) => keys.some(({ kind }) => kind === "post-quantum"))) {
+  if (!which("needs-pq").length) {
     return {
       verdict: "none",
       headline: "Locked, no key can move it",
-      reason: "Every rule is shut and there is no post-quantum key. A forger gets nothing, but neither does the owner.",
+      reason: "Every rule is dead. A forger gets nothing, but neither does the owner.",
     };
   }
   return {
     verdict: "protected",
     headline: "Protected",
-    reason: tripwire
-      ? "The elliptic curve key is shut out for good. Only a post-quantum key can act for this wallet, so forged elliptic curve signatures get nothing."
-      : "Every rule needs a post-quantum key. Forged elliptic curve signatures alone get nothing.",
+    reason:
+      tripwire && which("dead").length
+        ? "The elliptic curve key is shut out for good. Only a post-quantum key can act for this wallet, so forged elliptic curve signatures get nothing."
+        : "Every working rule needs a post-quantum key. Forged elliptic curve signatures alone get nothing.",
   };
 }
 
@@ -260,9 +284,9 @@ async function describeToken(chain: ChainReader, id: string) {
 async function readSigner(chain: ChainReader, signer: any[]): Promise<Key> {
   const [type, address, keyData] = signer;
   if (type === "Delegated") {
-    return String(address).startsWith("G")
-      ? { kind: "classical", type: "Stellar account, signs with Ed25519", id: address }
-      : { kind: "unknown", type: "Another contract", id: address };
+    if (!String(address).startsWith("G")) return { kind: "unknown", type: "Another contract", id: address };
+    const kind = await delegateKind(chain, address);
+    return { kind, type: kind === "dead" ? "Stellar account that nobody can sign for" : "Stellar account, signs with Ed25519", id: address };
   }
   const id = hex(keyData) ?? "";
   switch (codeKind((await chain.instance(address))?.executable)) {
@@ -270,7 +294,9 @@ async function readSigner(chain: ChainReader, signer: any[]): Promise<Key> {
       // The key is followed by the passkey's credential ID.
       return { kind: "classical", type: "Passkey (secp256r1)", id: id.slice(0, 130) };
     case "ed25519 verifier":
-      return { kind: "classical", type: "Ed25519 key", id };
+      return canSign(keyData)
+        ? { kind: "classical", type: "Ed25519 key", id }
+        : { kind: "dead", type: "Not a working Ed25519 key: no signature can ever match it", id };
     case "ml-dsa verifier":
       return { kind: "post-quantum", type: "ML-DSA-65 key, stored as its hash", id };
     default:
@@ -280,19 +306,23 @@ async function readSigner(chain: ChainReader, signer: any[]): Promise<Key> {
 
 /**
  * What a policy leaves a forger, who can sign for every classical key.
- *   shut:    nothing    needs-pq: nothing without a post-quantum key
+ *   dead:    nothing, for anyone    needs-pq: nothing without a post-quantum key
  *   limited: up to a limit    open: this policy does not stop them
  */
 interface Effect {
-  effect: "shut" | "needs-pq" | "limited" | "open" | "unknown";
+  effect: "dead" | "needs-pq" | "limited" | "open" | "unknown";
   policy: string;
   forger?: string;
   facts?: Fact[];
+  /** The limit is no smaller than what the wallet holds. */
+  emptiesNow?: boolean;
   tripwire?: TripwireState;
 }
 
 interface Judged {
   rule: Rule;
+  reaches: "everything" | "a token" | "another contract" | "deploying";
+  emptiesNow: boolean;
   facts: Fact[];
   tripwire?: TripwireState;
 }
@@ -314,25 +344,31 @@ async function judgeRule(chain: ChainReader, account: string, raw: RawRule, toke
             : `calls to the contract ${short(String(target))}`;
   const done = (outcome: Rule["outcome"], forger: string): Judged => ({
     rule: { id: raw.id, name: raw.name, covers, keys, policies: effects.map(({ policy }) => policy), forger, outcome },
+    reaches:
+      scope === "Default" || target === account ? "everything" : scope !== "CallContract" ? "deploying" : token ? "a token" : "another contract",
+    emptiesNow: effects.some(({ emptiesNow }) => emptiesNow),
     facts: effects.flatMap(({ facts }) => facts ?? []),
     tripwire: effects.find(({ tripwire }) => tripwire)?.tripwire,
   });
   const of = (effect: Effect["effect"]) => effects.find((e) => e.effect === effect);
-  const count = (kind: Key["kind"]) => keys.filter((key) => key.kind === kind).length;
+  const has = (kind: Key["kind"]) => keys.some((key) => key.kind === kind);
 
-  const shut = of("shut");
-  if (shut) return done("shut", shut.forger!);
+  const dead = of("dead");
+  if (dead) return done("dead", dead.forger ?? "The keys on it that work are not enough to use it, so nobody can.");
   if (!keys.length) {
-    return of("unknown") ? done("unknown", "It has no keys, only a policy this scanner does not know.") : done("shut", "It has no keys, so nobody can use it.");
+    return of("unknown")
+      ? done("unknown", "It has no keys, only a policy this scanner does not know.")
+      : done("dead", "It has no keys, so nobody can use it.");
   }
   // Without policies every key on a rule has to sign.
-  if (of("needs-pq") || (!effects.length && count("post-quantum"))) return done("shut", "It needs a post-quantum key.");
+  if (!effects.length && has("dead")) return done("dead", "It needs a key that can never sign, so nobody can use it.");
+  if (of("needs-pq") || (!effects.length && has("post-quantum"))) return done("needs-pq", "It needs a post-quantum key.");
   const limited = of("limited");
   if (limited) return done("limited", limited.forger!);
   if (of("unknown")) return done("unknown", "It has a policy this scanner does not know, or could not read.");
-  if (!effects.length && count("unknown")) return done("unknown", "It has a key this scanner does not know.");
+  if (!effects.length && has("unknown")) return done("unknown", "It has a key this scanner does not know.");
   if (scope !== "Default" && scope !== "CallContract") {
-    return done("limited", "Elliptic curve keys are enough to deploy contracts in the wallet's name, but not to move money with this rule.");
+    return done("narrow", "Elliptic curve keys are enough to deploy contracts in the wallet's name, but not to move money with this rule.");
   }
   return done("open", "Elliptic curve keys are enough to use it, with no limit.");
 }
@@ -351,7 +387,8 @@ async function judgePolicy(
   const reach = (needed: number, worth: number[]): Effect["effect"] => {
     const sum = (...kinds: Key["kind"][]) => keys.reduce((n, key, i) => n + (kinds.includes(key.kind) ? worth[i] : 0), 0);
     if (sum("classical") >= needed) return "open";
-    return sum("classical", "unknown") >= needed ? "unknown" : "needs-pq";
+    if (sum("classical", "unknown") >= needed) return "unknown";
+    return sum("classical", "unknown", "post-quantum") >= needed ? "needs-pq" : "dead";
   };
   const limitedOr = (): Effect["effect"] => {
     const any = reach(1, keys.map(() => 1));
@@ -366,12 +403,13 @@ async function judgePolicy(
         const token = tokens.find(({ id }) => id === raw.context_type[1]);
         const limit = amountOf(BigInt(spending_limit), token);
         const days = (period_ledgers * SECONDS_PER_LEDGER) / 86_400;
-        const period = days >= 1 ? `${round(days)} day(s)` : `${round(days * 24)} hour(s)`;
+        const period = duration(days);
         return {
           effect: limitedOr(),
-          policy: `OpenZeppelin spending limit, ${limit} every ${period} or so`,
-          forger: `A forger could spend up to ${limit} every ${period} or so.`,
+          policy: `OpenZeppelin spending limit, ${limit} per ${period}`,
+          forger: `A forger could spend up to ${limit} in ${period}, over and over.`,
           facts: drainFacts(BigInt(spending_limit), days, token),
+          emptiesNow: coversBalance(BigInt(spending_limit), token),
         };
       }
       case "threshold policy": {
@@ -408,17 +446,18 @@ async function judgeTripwire(
 ): Promise<Effect> {
   const where = [addressArg(account), u32(raw.id)];
   const state = await chain.read(policy, "get_state", ...where);
-  const [canaryInstance, tripped, quantumOnly] = await Promise.all([
+  const [canaryInstance, tripped, quantumOnly, lockEntry] = await Promise.all([
     chain.instance(state.canary),
     chain.read(state.canary, "is_tripped"),
     chain.read(policy, "is_quantum_only", ...where),
+    chain.hasEntry(policy, vec([symbol("Locked"), addressArg(account)])),
   ]);
   const knownCanary = codeKind(canaryInstance?.executable) === "canary";
   const kind = knownCanary ? await canaryKind(chain, state.canary) : "a contract this scanner does not know, in place of a canary";
   const token = tokens.find(({ id }) => id === state.token);
   const limit = amountOf(BigInt(state.daily_limit), token);
-  const locked = quantumOnly && !tripped;
   // Only our canary's flag is known to be permanent. Another contract could take it back.
+  const locked = lockEntry || (knownCanary && quantumOnly && !tripped);
   const shut = locked || (tripped && knownCanary);
 
   const oldestHour = BigInt(Math.floor(Date.now() / 3_600_000) - 24);
@@ -433,13 +472,15 @@ async function judgeTripwire(
   };
   const lockFact: Fact = { text: "It has been locked by hand. That is permanent.", href: contractPage(chain, policy) };
   return {
-    effect: shut ? "shut" : whileArmed,
+    effect: shut ? "dead" : whileArmed,
+    emptiesNow: !shut && coversBalance(BigInt(state.daily_limit), token),
     policy: `Tripwire, ${limit} a day`,
     forger: shut
       ? `${locked ? "It is locked" : "Its canary tripped"}, so it refuses everything, for good.`
       : `A forger could spend up to ${limit} in 24 hours, until the canary trips or the owner locks it.`,
     facts: [canaryFact, ...(locked ? [lockFact] : []), ...(shut ? [] : drainFacts(BigInt(state.daily_limit), 1, token))],
     tripwire: {
+      shut,
       mode: shut ? (locked ? "Locked by hand" : "Quantum-only, canary tripped") : tripped ? "Refusing, but not for certain" : "Armed",
       dailyLimit: limit,
       leftToday: shut ? "Nothing, the key is shut out" : amountOf(left > 0n ? left : 0n, token),
@@ -450,7 +491,14 @@ async function judgeTripwire(
   };
 }
 
-const round = (n: number) => Number(n.toFixed(1));
+/** "about 3 days", "about 1 hour" */
+function duration(days: number): string {
+  const [n, unit] = days >= 1 ? [days, "day"] : days * 24 >= 1 ? [days * 24, "hour"] : [days * 1_440, "minute"];
+  const whole = Math.max(1, Math.round(n));
+  return `about ${whole.toLocaleString("en-US")} ${unit}${whole === 1 ? "" : "s"}`;
+}
+
+const coversBalance = (limit: bigint, token?: Token) => token !== undefined && token.balance > 0n && limit >= token.balance;
 
 const amountOf = (amount: bigint, token?: Token) =>
   token ? `${amountText(fromUnits(amount, token.decimals))} ${token.name}` : `${amount} units of a token this scanner could not read`;
@@ -458,8 +506,9 @@ const amountOf = (amount: bigint, token?: Token) =>
 /** A limit only helps if it is small next to the balance. Says how small it is. */
 function drainFacts(limit: bigint, periodInDays: number, token?: Token): Fact[] {
   if (!token || token.balance <= 0n || limit <= 0n) return [];
-  const periods = Number((token.balance + limit - 1n) / limit);
-  const time = periods === 1 ? "in one go" : `in about ${Math.max(1, Math.round(periods * periodInDays)).toLocaleString("en-US")} day(s)`;
+  // The first spend needs no waiting.
+  const waits = Number((token.balance + limit - 1n) / limit) - 1;
+  const time = waits ? `in ${duration(waits * periodInDays)}` : "in one go";
   return [{ text: `At that limit, the ${amountOf(token.balance, token)} it holds now could all be gone ${time}, if nobody stops it.` }];
 }
 

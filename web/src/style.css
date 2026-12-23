@@ -912,6 +912,10 @@ textarea {
     gap: 0;
   }
 
+  .side {
+    order: -1;
+  }
+
   .drill {
     grid-template-columns: minmax(0, 1fr);
     gap: 2rem;

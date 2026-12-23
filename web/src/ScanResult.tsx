@@ -8,6 +8,7 @@ const KINDS: Record<KeyKind, [css: string, label: string]> = {
   classical: ["classical", "Elliptic curve, could be forged"],
   "post-quantum": ["quantum", "Post-quantum"],
   hash: ["other", "Not a signature"],
+  dead: ["other", "Can never sign"],
   unknown: ["other", "Unknown to this scanner"],
 };
 
@@ -66,7 +67,7 @@ function Holdings({ holdings, network }: { holdings: Holding[]; network: Report[
 }
 
 function TripwirePanel({ tripwire, network }: { tripwire: TripwireState; network: Report["network"] }) {
-  const armed = tripwire.mode === "Armed";
+  const armed = !tripwire.shut;
   return (
     <aside class={armed ? "panel" : "panel alarmed"} aria-label="Tripwire state">
       <p class="status">{tripwire.mode}</p>
@@ -94,7 +95,9 @@ const NextStep = ({ report }: { report: Report }) => (
   <section class="next">
     <h3>What you can do about it</h3>
     <p>
-      {report.what === "Stellar account"
+      {report.issuer
+        ? "This account issues an asset, and an asset cannot move to a new issuer. Nothing here fixes that: Stellar itself would have to accept post-quantum keys for accounts. For money you hold rather than issue, the way out is a smart wallet with a post-quantum owner. "
+        : report.what === "Stellar account"
         ? "A Stellar account cannot take a post-quantum key, so it cannot be fixed in place. The way out is a new smart wallet with a post-quantum owner. "
         : "This wallet needs a post-quantum owner and a limit on its elliptic curve keys. It is safer to make a new wallet than to change this one. "}
       The drill makes one with you on testnet and then breaks it on purpose.
@@ -148,7 +151,7 @@ export function ScanResult({ report }: { report: Report }) {
           )}
           {keys && keys.length > 0 && (
             <section>
-              <h3>Keys that can sign</h3>
+              <h3>Keys on this account</h3>
               <Keys keys={keys} />
             </section>
           )}

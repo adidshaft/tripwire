@@ -19,7 +19,8 @@ import { scanContract } from "./scan-contract.js";
  */
 export type Verdict = "exposed" | "partly" | "protected" | "none";
 
-export type KeyKind = "classical" | "post-quantum" | "hash" | "unknown";
+/** "dead" keys can never sign, so there is nothing to forge. */
+export type KeyKind = "classical" | "post-quantum" | "hash" | "dead" | "unknown";
 
 export interface Key {
   kind: KeyKind;
@@ -44,7 +45,11 @@ export interface Rule {
   policies: string[];
   /** What someone who can forge elliptic curve signatures could do with it. */
   forger: string;
-  outcome: "open" | "limited" | "shut" | "unknown";
+  /**
+   * What it leaves a forger. narrow: only deploying contracts. needs-pq: nothing
+   * without a post-quantum key. dead: nothing, and nobody else can use it either.
+   */
+  outcome: "open" | "limited" | "narrow" | "needs-pq" | "dead" | "unknown";
 }
 
 export interface Holding {
@@ -56,6 +61,8 @@ export interface Holding {
 }
 
 export interface TripwireState {
+  /** It refuses everything, for good. */
+  shut: boolean;
   mode: string;
   dailyLimit: string;
   leftToday: string;
@@ -74,6 +81,8 @@ export interface Report {
   reason: string;
   facts: Fact[];
   keys?: Key[];
+  /** Whether this account issues an asset that somebody holds. */
+  issuer?: boolean;
   rules?: Rule[];
   tripwire?: TripwireState;
   holdings?: Holding[];
@@ -86,17 +95,17 @@ export interface Report {
 
 export type Parsed = { address: string } | { problem: string; secret?: boolean };
 
+/** A secret key, whole or mistyped, anywhere in some text. */
+export const hasSecret = (text: string) => /(?<![A-Z0-9])S[A-Z2-7]{50,}/i.test(text);
+
+export const SECRET_WARNING =
+  "That looks like a secret key, not an address. It was not sent anywhere, and it is now cleared from this page. Never paste it into a website. The address starts with G.";
+
 /** Checks what was typed, before any of it leaves the browser. */
 export function parseAddress(input: string): Parsed {
   const text = input.trim();
   if (!text) return { problem: "Paste a Stellar address first. It starts with G or C and has 56 characters." };
-  if (StrKey.isValidEd25519SecretSeed(text.toUpperCase())) {
-    return {
-      problem:
-        "That is a secret key, not an address. It was not sent anywhere and the field is now empty. Never paste it into a website. The address starts with G.",
-      secret: true,
-    };
-  }
+  if (hasSecret(text)) return { problem: SECRET_WARNING, secret: true };
   if (StrKey.isValidEd25519PublicKey(text) || StrKey.isValidContract(text)) return { address: text };
   if (StrKey.isValidMed25519PublicKey(text)) {
     const account = StrKey.encodeEd25519PublicKey(StrKey.decodeMed25519PublicKey(text).slice(0, 32));
