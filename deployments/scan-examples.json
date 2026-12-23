@@ -1,0 +1,115 @@
+[
+  {
+    "name": "new smart account kit wallet, not armed",
+    "address": "CBNWBQ5FC64PXQAZ7CREEEI6QRMKXRCCXE542UNGAWZTP4ZRZJKALVSH",
+    "network": "testnet",
+    "expect": "exposed"
+  },
+  {
+    "name": "armed tripwire wallet, watching the real canary",
+    "address": "CBX2DAEVPCYA2FG2H7IJJZ4G5RJPK6WZQ4KD66DYXP6VXKETBUO5TN3G",
+    "network": "testnet",
+    "expect": "partly",
+    "says": "limit"
+  },
+  {
+    "name": "armed tripwire wallet, after its drill canary tripped",
+    "address": "CDLD2PKYIJG5LVOLV62QVT54APBCLSOPJXBBI5TVBJ3J55GLVBURDQV7",
+    "network": "testnet",
+    "expect": "protected",
+    "says": "shut out"
+  },
+  {
+    "name": "half armed: has the tripwire rule, but the passkey kept its full access",
+    "address": "CALBIBGDIWOD66GHNSAQDDL4ZWO6K4AIKZD7L3DTL6QI366IHQ5WHWLP",
+    "network": "testnet",
+    "expect": "exposed"
+  },
+  {
+    "name": "passkey and ML-DSA key, both must sign",
+    "address": "CCWA2YWKPZU36CI2UR2AJVTXCMJ2RH7YML5TDNNPXSQDDDLGGH4TDJFZ",
+    "network": "testnet",
+    "expect": "protected"
+  },
+  {
+    "name": "passkey and ML-DSA key, either one is enough",
+    "address": "CD23Y4DT6XU5UXC36MRTEQDZ2NQBS2XHX4O7ZSEVEL4TRKXKQWPZSK33",
+    "network": "testnet",
+    "expect": "exposed"
+  },
+  {
+    "name": "weighted: the ML-DSA key can act alone, the passkey cannot",
+    "address": "CA7LNGKR5NGAMVSLF3E7ZCDDODPPT3QQ726KY2HLQ2LNGC2AZZJOSKOD",
+    "network": "testnet",
+    "expect": "protected"
+  },
+  {
+    "name": "ML-DSA owner, passkey with openzeppelin's own spending limit",
+    "address": "CDB5NLYKNYBX5DNJGDRKC5HK72DTSXG4FICFMVO6DE2X7262KLBKVUQU",
+    "network": "testnet",
+    "expect": "partly",
+    "says": "limit"
+  },
+  {
+    "name": "three classical keys, two needed",
+    "address": "CBR53S2ZW2AE4SEQ6VZFIO7GKKW7UANFIZIVYAE2CSWARYQVOYYFOSOB",
+    "network": "testnet",
+    "expect": "exposed"
+  },
+  {
+    "name": "the only signer is another contract",
+    "address": "CA6UOMFQDX36PWOZ7PJDR3CD2YQWOIBG7DU2LQI5R2ZMDT6TXOX2MB7E",
+    "network": "testnet",
+    "expect": "none",
+    "says": "does not know"
+  },
+  {
+    "name": "the real canary",
+    "address": "CDJLCQAPNOAG7N7M33JWQOL5XXPD65MICTBGHDZHFXGHKNF2KLJYPIIJ",
+    "network": "testnet",
+    "expect": "none",
+    "says": "not a wallet"
+  },
+  {
+    "name": "the tripwire policy",
+    "address": "CDSXJYU52BVZFFNIQ5ZZ2T6YQOIXJARKQL2P5HAFEU4Y3OHRT6WYCUG3",
+    "network": "testnet",
+    "expect": "none",
+    "says": "Can't read this contract"
+  },
+  {
+    "name": "XLM's token contract",
+    "address": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "network": "testnet",
+    "expect": "none",
+    "says": "token contract"
+  },
+  {
+    "name": "the real canary's address, on the wrong network",
+    "address": "CDJLCQAPNOAG7N7M33JWQOL5XXPD65MICTBGHDZHFXGHKNF2KLJYPIIJ",
+    "network": "mainnet",
+    "expect": "none",
+    "says": "Nothing here"
+  },
+  {
+    "name": "ordinary account, anchorusd's issuer",
+    "address": "GDUKMGUGDZQK6YHYA5Z6AY2G4XDSZPSZ3SW5UN3ARVMO6QSRDWP5YLEX",
+    "network": "mainnet",
+    "expect": "exposed",
+    "says": "One Ed25519 key"
+  },
+  {
+    "name": "multisig account, circle's usdc issuer",
+    "address": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+    "network": "mainnet",
+    "expect": "exposed",
+    "says": "Needing several"
+  },
+  {
+    "name": "locked account, aqua's issuer",
+    "address": "GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA",
+    "network": "mainnet",
+    "expect": "none",
+    "says": "Locked"
+  }
+]
