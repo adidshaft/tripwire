@@ -2,21 +2,28 @@
  * Arms a smart account: turns a wallet whose passkey can do everything into one
  * whose passkey has a daily limit and whose ML-DSA key is root.
  *
+ * Arm a NEW wallet and move funds in. In an old one, a token allowance the
+ * passkey granted earlier would survive arming, and those cannot be listed.
+ *
  * `npm run arm` makes a fresh wallet the way Smart Account Kit does and arms it.
  */
 import { pathToFileURL } from "node:url";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex } from "@noble/hashes/utils.js";
 import { Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { type AccountSigner, mlDsaSigner, signedCall, softwarePasskey } from "./account.js";
 import {
   type Receipt,
   XLM,
   address,
+  bytes,
   deploy,
   deployments,
   fundedKeypair,
   nativeToken,
   read,
   sendOk,
+  server,
   struct,
   symbol,
   txUrl,
@@ -85,6 +92,8 @@ export async function arm(p: ArmParams): Promise<Armed> {
         val: struct({
           canary: address(p.canary),
           daily_limit: nativeToScVal(p.dailyLimit, { type: "i128" }),
+          lock_key: bytes(p.mlDsa.keyData),
+          lock_verifier: address(p.mlDsa.verifier),
         }),
       }),
     ]),
@@ -99,24 +108,34 @@ export async function arm(p: ArmParams): Promise<Armed> {
 
 /** Reads the account back and checks that only the two intended rules are left. */
 export async function assertArmed(p: ArmParams, { rootRule, dailyRule }: Armed) {
-  const [count, root, daily, state] = await Promise.all([
+  const policy = deployments.tripwire_policy.contractId;
+  const [count, root, daily, state, quantumOnly, wasm] = await Promise.all([
     read(p.account, "get_context_rules_count"),
     read(p.account, "get_context_rule", u32(rootRule)),
     read(p.account, "get_context_rule", u32(dailyRule)),
-    read(deployments.tripwire_policy.contractId, "get_state", address(p.account), u32(dailyRule)),
+    read(policy, "get_state", address(p.account), u32(dailyRule)),
+    read(policy, "is_quantum_only", address(p.account), u32(dailyRule)),
+    server.getContractWasmByContractId(p.account),
   ]);
-  const same = (signers: any[], signer: AccountSigner) =>
-    signers.length === 1 && Buffer.from(signers[0][2]).equals(Buffer.from(signer.keyData));
+  const same = (signers: any[], { verifier, keyData }: AccountSigner) =>
+    signers.length === 1 &&
+    signers[0][0] === "External" &&
+    signers[0][1] === verifier &&
+    Buffer.from(signers[0][2]).equals(keyData);
   const checks: Record<string, boolean> = {
+    "account runs the expected code": bytesToHex(sha256(wasm)) === deployments.openzeppelin.accountWasmHash,
     "exactly two rules": count === 2,
     "root rule covers everything": root.context_type[0] === "Default",
     "root rule has only the ML-DSA key": same(root.signers, p.mlDsa),
     "root rule has no policies": root.policies.length === 0,
     "daily rule covers only the token": daily.context_type[0] === "CallContract" && daily.context_type[1] === p.token,
     "daily rule has only the passkey": same(daily.signers, p.passkey),
-    "daily rule has the tripwire policy": daily.policies[0] === deployments.tripwire_policy.contractId,
+    "daily rule has the tripwire policy": daily.policies[0] === policy,
     "policy watches the canary": state.canary === p.canary,
     "policy has the limit": state.daily_limit === p.dailyLimit,
+    "policy has the ML-DSA lock key":
+      state.lock_verifier === p.mlDsa.verifier && Buffer.from(state.lock_key).equals(p.mlDsa.keyData),
+    "not locked or tripped yet": quantumOnly === false,
   };
   const failed = Object.keys(checks).filter((name) => !checks[name]);
   if (failed.length) throw new Error(`account is not armed: ${failed.join(", ")}`);

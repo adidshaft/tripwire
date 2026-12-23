@@ -13,7 +13,7 @@ import { pathToFileURL } from "node:url";
 import { p256 } from "@noble/curves/nist.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, concatBytes, utf8ToBytes } from "@noble/hashes/utils.js";
-import { deployments, read, server } from "./stellar.js";
+import { deployments, nativeToken, read, server } from "./stellar.js";
 
 export const PHRASE = "Tripwire canary v1. Nobody knows the private key of this point.";
 
@@ -36,8 +36,9 @@ export function deriveCanaryKey(phrase = PHRASE) {
 async function check() {
   const { contractId, wasmHash } = deployments.canary;
   const { publicKey } = deriveCanaryKey();
-  const [onChainKey, label, tripped, bounty, wasm] = await Promise.all([
+  const [onChainKey, token, label, tripped, bounty, wasm] = await Promise.all([
     read(contractId, "public_key"),
+    read(contractId, "token"),
     read(contractId, "label"),
     read(contractId, "is_tripped"),
     read(contractId, "bounty"),
@@ -45,6 +46,7 @@ async function check() {
   ]);
   const results = {
     "public key matches the phrase": bytesToHex(onChainKey) === bytesToHex(publicKey),
+    "bounty is native XLM": token === nativeToken,
     "wasm hash matches deployments/testnet.json": bytesToHex(sha256(wasm)) === wasmHash,
   };
   console.log({ contractId, label, tripped, bountyXlm: Number(bounty) / 1e7, ...results });

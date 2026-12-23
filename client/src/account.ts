@@ -7,20 +7,22 @@ import { p256 } from "@noble/curves/nist.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { concatBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
-import { Address, Operation, buildAuthorizationEntryPreimage, xdr } from "@stellar/stellar-sdk";
+import { Address, Contract, Operation, buildAuthorizationEntryPreimage, xdr } from "@stellar/stellar-sdk";
 import { p256PublicKey, signMlDsa, signP256 } from "./keys.js";
-import { address, bytes, networkPassphrase, server, struct, symbol, u32, vec } from "./stellar.js";
+import { address, bytes, networkId, networkPassphrase, server, struct, symbol, u32, vec } from "./stellar.js";
 
 /** A key registered in the account, and how it signs the account's digest. */
 export interface AccountSigner {
   /** The contract's `Signer::External(verifier, key data)`. */
   scVal: xdr.ScVal;
+  verifier: string;
   keyData: Uint8Array;
   sign(digest: Uint8Array): Uint8Array;
 }
 
 const external = (verifier: string, keyData: Uint8Array) => ({
   scVal: vec([symbol("External"), address(verifier), bytes(keyData)]),
+  verifier,
   keyData,
 });
 
@@ -125,4 +127,20 @@ export async function signedCall(call: AccountCall): Promise<xdr.Operation> {
     args: call.args,
     auth: [entry(nonce, signature)],
   });
+}
+
+/**
+ * Locks an account with a signature the policy checks itself. It uses no account
+ * nonce, so someone holding the passkey cannot block it, and anyone can send it.
+ */
+export function signedLock(policy: string, account: string, rule: number, mlDsa: AccountSigner): xdr.Operation {
+  const hash = sha256(
+    struct({
+      domain: symbol("lock_v1"),
+      network: bytes(networkId),
+      policy: address(policy),
+      smart_account: address(account),
+    }).toXdr(),
+  );
+  return new Contract(policy).call("lock_signed", address(account), u32(rule), bytes(mlDsa.sign(hash)));
 }
