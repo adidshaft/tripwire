@@ -1,8 +1,9 @@
 /**
- * Runs the whole drill on the page, the way a visitor would, against testnet:
+ * Runs the whole page the way a visitor would, the scanner and then the drill:
  *
- *   npm run e2e                 both alarms, against a build served locally
+ *   npm run e2e                 all of it, against a build served locally
  *   npm run e2e -- <url>        the same against a page that is already running
+ *   npm run e2e -- --scan       only the scanner
  *   npm run e2e -- --save       also records the run in deployments/browser-drill.json
  *
  * It drives the installed Google Chrome with a VIRTUAL authenticator, so WebAuthn
@@ -11,6 +12,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { type Page, chromium } from "playwright-core";
 import { preview } from "vite";
+import { checkScanner } from "./scan.js";
 
 const shots = process.env.SHOTS;
 if (shots) mkdirSync(shots, { recursive: true });
@@ -137,6 +139,9 @@ async function waitOrFail(page: Page, target: ReturnType<Page["locator"]>) {
 
 try {
   const started = Date.now();
+  const scanned = await checkScanner(browser, url, shots);
+  console.log(`\nscanner right on all ${scanned} addresses\n`);
+  if (process.argv.includes("--scan")) process.exit();
   const [canary, lock] = await Promise.all([drill("canary"), drill("lock")]);
   for (const { name, outcome, tx } of [...canary, ...lock]) console.log(`${name}: ${outcome}\n     ${tx}`);
   if (process.argv.includes("--save")) {
