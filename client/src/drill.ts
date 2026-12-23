@@ -8,6 +8,9 @@ import { XLM, address, bytes, deploy, deployments, nativeToken, networkId, struc
 /** NOT A SECRET. The drill canary's private key is public on purpose. */
 const DRILL_KEY = sha256(utf8ToBytes("Tripwire drill canary: this key is public on purpose"));
 
+/** Lets anyone tell a drill canary from a real one. */
+export const DRILL_PUBLIC_KEY = p256PublicKey(DRILL_KEY);
+
 /** What the armed passkey may spend in a day. */
 export const LIMIT = 100n * XLM;
 
@@ -33,7 +36,7 @@ export const pay = (from: string, to: string, amount: bigint) =>
 export const deployDrillCanary = (payer: Keypair) =>
   deploy(payer, deployments.canary.wasmHash, [
     address(nativeToken),
-    bytes(p256PublicKey(DRILL_KEY)),
+    bytes(DRILL_PUBLIC_KEY),
     nativeToScVal("DRILL, the key is public"),
   ]);
 

@@ -11,6 +11,8 @@
     "arm": "tsx src/arm-cli.ts",
     "canary-key": "tsx src/canary-key-cli.ts",
     "check-canary": "tsx src/canary-key-cli.ts --check",
+    "scan": "tsx src/scan-cli.ts",
+    "check-scan": "tsx src/check-scan.ts",
     "spike": "tsx src/spike.ts",
     "vectors": "tsx src/vectors.ts",
     "typecheck": "tsc --noEmit"
