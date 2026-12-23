@@ -26,6 +26,7 @@ const DOMAIN: Symbol = symbol_short!("trip_v1");
 #[repr(u32)]
 pub enum CanaryError {
     AlreadyTripped = 4100,
+    NotTripped = 4101,
 }
 
 #[contracttype]
@@ -34,7 +35,8 @@ enum DataKey {
     Token,
     PublicKey,
     Label,
-    Tripped,
+    /// Whoever proved the break. Set means tripped.
+    Claimant,
 }
 
 /// What a claim signs: the SHA-256 of this struct's XDR.
@@ -52,7 +54,14 @@ pub struct ClaimMessage {
 pub struct CanaryTripped {
     #[topic]
     pub claimant: Address,
-    pub bounty: i128,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct BountyPaid {
+    #[topic]
+    pub claimant: Address,
+    pub amount: i128,
 }
 
 #[contract]
@@ -68,12 +77,17 @@ impl Canary {
         storage.set(&DataKey::PublicKey, &public_key);
         storage.set(&DataKey::Label, &label);
         extend_ttl(&env);
+        // Traps if `token` is not a token.
+        Self::bounty(env);
     }
 
-    /// Pays the whole bounty to `claimant` and trips the canary for good.
+    /// Trips the canary for good and pays the whole bounty to `claimant`.
     ///
     /// `signature` is `r || s` with low `s`, over `claim_hash(claimant)`. It
     /// names the claimant, so anyone may submit it but nobody can redirect it.
+    ///
+    /// The trip counts even if the payment fails, or whoever controls the token
+    /// or the claimant's account could hold it back. `pay_out` tries again.
     pub fn claim(env: Env, claimant: Address, signature: BytesN<64>) -> Result<(), CanaryError> {
         if Self::is_tripped(env.clone()) {
             return Err(CanaryError::AlreadyTripped);
@@ -84,23 +98,46 @@ impl Canary {
         env.crypto()
             .secp256r1_verify(&Self::public_key(env.clone()), &digest, &signature);
 
-        env.storage().instance().set(&DataKey::Tripped, &true);
-        let bounty = Self::bounty(env.clone());
-        // An empty canary must still be able to trip.
-        if bounty > 0 {
+        env.storage().instance().set(&DataKey::Claimant, &claimant);
+        CanaryTripped {
+            claimant: claimant.clone(),
+        }
+        .publish(&env);
+
+        let token = TokenClient::new(&env, &Self::token(env.clone()));
+        let canary = env.current_contract_address();
+        if let Ok(Ok(amount)) = token.try_balance(&canary) {
+            if amount > 0 && matches!(token.try_transfer(&canary, &claimant, &amount), Ok(Ok(()))) {
+                BountyPaid { claimant, amount }.publish(&env);
+            }
+        }
+        Ok(())
+    }
+
+    /// Sends what the canary holds to the address that tripped it. Anyone can
+    /// call this, to retry a payment that failed or forward a late top-up.
+    pub fn pay_out(env: Env) -> Result<i128, CanaryError> {
+        let claimant = Self::claimant(env.clone()).ok_or(CanaryError::NotTripped)?;
+        let amount = Self::bounty(env.clone());
+        if amount > 0 {
             TokenClient::new(&env, &Self::token(env.clone())).transfer(
                 &env.current_contract_address(),
                 &claimant,
-                &bounty,
+                &amount,
             );
+            BountyPaid { claimant, amount }.publish(&env);
         }
-        CanaryTripped { claimant, bounty }.publish(&env);
-        Ok(())
+        Ok(amount)
     }
 
     pub fn is_tripped(env: Env) -> bool {
         extend_ttl(&env);
-        env.storage().instance().has(&DataKey::Tripped)
+        env.storage().instance().has(&DataKey::Claimant)
+    }
+
+    /// Who tripped it, if anyone has.
+    pub fn claimant(env: Env) -> Option<Address> {
+        env.storage().instance().get(&DataKey::Claimant)
     }
 
     /// The 32-byte digest a claim for `claimant` has to sign.

@@ -2,9 +2,12 @@ extern crate std;
 use super::*;
 use p256::ecdsa::{signature::Signer as _, Signature, SigningKey};
 use soroban_sdk::{
-    testutils::{storage::Instance as _, Address as _, Events as _, Ledger as _},
+    testutils::{
+        storage::Instance as _, Address as _, Events as _, IssuerFlags, Ledger as _,
+        MuxedAddress as _,
+    },
     token::StellarAssetClient,
-    Bytes, Event as _,
+    Bytes, Event as _, MuxedAddress,
 };
 
 const BOUNTY: i128 = 1_000;
@@ -77,12 +80,21 @@ fn claim_pays_the_bounty_and_trips() {
 
     let signature = sign(&s, &s.key, &s.canary.address, &claimant);
     s.canary.claim(&claimant, &signature);
-    let event = CanaryTripped {
+    let events = s.env.events().all();
+    let tripped = CanaryTripped {
         claimant: claimant.clone(),
-        bounty: BOUNTY,
+    };
+    let paid = BountyPaid {
+        claimant: claimant.clone(),
+        amount: BOUNTY,
+    };
+    for event in [
+        tripped.to_xdr(&s.env, &s.canary.address),
+        paid.to_xdr(&s.env, &s.canary.address),
+    ] {
+        assert!(events.events().contains(&event));
     }
-    .to_xdr(&s.env, &s.canary.address);
-    assert!(s.env.events().all().events().contains(&event));
+    assert_eq!(s.canary.claimant(), Some(claimant.clone()));
 
     assert!(s.canary.is_tripped());
     assert_eq!(s.balance(&claimant), BOUNTY);
@@ -104,6 +116,67 @@ fn second_claim_fails_even_after_a_refill() {
         Err(Ok(CanaryError::AlreadyTripped))
     );
     assert_eq!(s.balance(&claimant), BOUNTY);
+    // A late top-up can only go to the address that tripped it.
+    assert_eq!(s.canary.pay_out(), 5);
+    assert_eq!(s.balance(&claimant), BOUNTY + 5);
+}
+
+#[test]
+fn trips_even_if_the_issuer_freezes_the_bounty() {
+    let env = Env::default();
+    let asset = env.register_stellar_asset_contract_v2(Address::generate(&env));
+    asset.issuer().set_flag(IssuerFlags::RevocableFlag);
+    let token = asset.address();
+    let key = SigningKey::from_slice(&[7; 32]).unwrap();
+    let canary = deploy(&env, &token, &key, BOUNTY);
+    let s = Setup {
+        env,
+        token,
+        key,
+        canary,
+    };
+    let freeze = |frozen: bool| {
+        StellarAssetClient::new(&s.env, &s.token)
+            .mock_all_auths()
+            .set_authorized(&s.canary.address, &!frozen)
+    };
+    let claimant = Address::generate(&s.env);
+    freeze(true);
+    let signature = sign(&s, &s.key, &s.canary.address, &claimant);
+    s.canary.claim(&claimant, &signature);
+    assert!(s.canary.is_tripped());
+    assert_eq!(s.balance(&claimant), 0);
+    assert!(s.canary.try_pay_out().is_err());
+
+    freeze(false);
+    assert_eq!(s.canary.pay_out(), BOUNTY);
+    assert_eq!(s.balance(&claimant), BOUNTY);
+}
+
+#[test]
+fn trips_even_if_the_claimant_cannot_be_paid() {
+    let s = setup(BOUNTY);
+    // A classic account without a trustline for the token.
+    let claimant = MuxedAddress::generate(&s.env).address();
+    let signature = sign(&s, &s.key, &s.canary.address, &claimant);
+    s.canary.claim(&claimant, &signature);
+    assert!(s.canary.is_tripped());
+    assert_eq!(s.canary.bounty(), BOUNTY);
+}
+
+#[test]
+fn pay_out_needs_a_trip() {
+    let s = setup(BOUNTY);
+    assert_eq!(s.canary.try_pay_out(), Err(Ok(CanaryError::NotTripped)));
+    s.assert_untouched();
+}
+
+#[test]
+#[should_panic]
+fn constructor_refuses_something_that_is_not_a_token() {
+    let env = Env::default();
+    let key = SigningKey::from_slice(&[7; 32]).unwrap();
+    deploy(&env, &Address::generate(&env), &key, 0);
 }
 
 #[test]
