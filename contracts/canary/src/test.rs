@@ -1,0 +1,210 @@
+extern crate std;
+use super::*;
+use p256::ecdsa::{signature::Signer as _, Signature, SigningKey};
+use soroban_sdk::{
+    testutils::{storage::Instance as _, Address as _, Events as _, Ledger as _},
+    token::StellarAssetClient,
+    Bytes, Event as _,
+};
+
+const BOUNTY: i128 = 1_000;
+
+struct Setup {
+    env: Env,
+    token: Address,
+    key: SigningKey,
+    canary: CanaryClient<'static>,
+}
+
+fn deploy(env: &Env, token: &Address, key: &SigningKey, bounty: i128) -> CanaryClient<'static> {
+    let public_key = key.verifying_key().to_encoded_point(false);
+    let public_key = BytesN::<65>::from_array(env, public_key.as_bytes().try_into().unwrap());
+    let label = String::from_str(env, "drill");
+    let canary = env.register(Canary, (token.clone(), public_key, label));
+    if bounty > 0 {
+        StellarAssetClient::new(env, token)
+            .mock_all_auths()
+            .mint(&canary, &bounty);
+    }
+    CanaryClient::new(env, &canary)
+}
+
+fn setup(bounty: i128) -> Setup {
+    let env = Env::default();
+    let token = env
+        .register_stellar_asset_contract_v2(Address::generate(&env))
+        .address();
+    let key = SigningKey::from_slice(&[7; 32]).unwrap();
+    let canary = deploy(&env, &token, &key, bounty);
+    Setup {
+        env,
+        token,
+        key,
+        canary,
+    }
+}
+
+/// Signs what the contract hashes: sha256 of the claim message XDR.
+fn sign(s: &Setup, key: &SigningKey, canary: &Address, claimant: &Address) -> BytesN<64> {
+    let message = ClaimMessage {
+        canary: canary.clone(),
+        claimant: claimant.clone(),
+        domain: DOMAIN,
+        network: s.env.ledger().network_id(),
+    };
+    let xdr = message.to_xdr(&s.env).iter().collect::<std::vec::Vec<u8>>();
+    let signature: Signature = key.sign(&xdr);
+    let signature = signature.normalize_s().unwrap_or(signature);
+    BytesN::from_array(&s.env, &signature.to_bytes().into())
+}
+
+impl Setup {
+    fn balance(&self, who: &Address) -> i128 {
+        TokenClient::new(&self.env, &self.token).balance(who)
+    }
+
+    fn assert_untouched(&self) {
+        assert!(!self.canary.is_tripped());
+        assert_eq!(self.canary.bounty(), BOUNTY);
+    }
+}
+
+#[test]
+fn claim_pays_the_bounty_and_trips() {
+    let s = setup(BOUNTY);
+    let claimant = Address::generate(&s.env);
+    s.assert_untouched();
+
+    let signature = sign(&s, &s.key, &s.canary.address, &claimant);
+    s.canary.claim(&claimant, &signature);
+    let event = CanaryTripped {
+        claimant: claimant.clone(),
+        bounty: BOUNTY,
+    }
+    .to_xdr(&s.env, &s.canary.address);
+    assert!(s.env.events().all().events().contains(&event));
+
+    assert!(s.canary.is_tripped());
+    assert_eq!(s.balance(&claimant), BOUNTY);
+    assert_eq!(s.canary.bounty(), 0);
+}
+
+#[test]
+fn second_claim_fails_even_after_a_refill() {
+    let s = setup(BOUNTY);
+    let claimant = Address::generate(&s.env);
+    let signature = sign(&s, &s.key, &s.canary.address, &claimant);
+    s.canary.claim(&claimant, &signature);
+    StellarAssetClient::new(&s.env, &s.token)
+        .mock_all_auths()
+        .mint(&s.canary.address, &5);
+
+    assert_eq!(
+        s.canary.try_claim(&claimant, &signature),
+        Err(Ok(CanaryError::AlreadyTripped))
+    );
+    assert_eq!(s.balance(&claimant), BOUNTY);
+}
+
+#[test]
+fn forged_claim_fails() {
+    let s = setup(BOUNTY);
+    let claimant = Address::generate(&s.env);
+    let other_key = SigningKey::from_slice(&[8; 32]).unwrap();
+    let forged = sign(&s, &other_key, &s.canary.address, &claimant);
+    assert!(s.canary.try_claim(&claimant, &forged).is_err());
+
+    for bytes in [[0; 64], [0xff; 64]] {
+        let signature = BytesN::from_array(&s.env, &bytes);
+        assert!(s.canary.try_claim(&claimant, &signature).is_err());
+    }
+    s.assert_untouched();
+}
+
+#[test]
+fn front_run_with_another_claimant_fails() {
+    let s = setup(BOUNTY);
+    let (claimant, thief) = (Address::generate(&s.env), Address::generate(&s.env));
+    let signature = sign(&s, &s.key, &s.canary.address, &claimant);
+    assert!(s.canary.try_claim(&thief, &signature).is_err());
+    s.assert_untouched();
+}
+
+#[test]
+fn claim_for_another_canary_fails() {
+    let s = setup(BOUNTY);
+    let claimant = Address::generate(&s.env);
+    // Same key, as when a drill is redeployed.
+    let other = deploy(&s.env, &s.token, &s.key, 0);
+    let signature = sign(&s, &s.key, &other.address, &claimant);
+    assert!(s.canary.try_claim(&claimant, &signature).is_err());
+    s.assert_untouched();
+}
+
+#[test]
+fn claim_for_another_network_fails() {
+    let s = setup(BOUNTY);
+    let claimant = Address::generate(&s.env);
+    let signature = sign(&s, &s.key, &s.canary.address, &claimant);
+    s.env.ledger().set_network_id([9; 32]);
+    assert!(s.canary.try_claim(&claimant, &signature).is_err());
+    s.assert_untouched();
+}
+
+#[test]
+fn empty_canary_still_trips() {
+    let s = setup(0);
+    let claimant = Address::generate(&s.env);
+    let signature = sign(&s, &s.key, &s.canary.address, &claimant);
+    s.canary.claim(&claimant, &signature);
+    assert!(s.canary.is_tripped());
+}
+
+#[test]
+fn claim_hash_is_what_gets_signed() {
+    let s = setup(BOUNTY);
+    let claimant = Address::generate(&s.env);
+    let message = ClaimMessage {
+        canary: s.canary.address.clone(),
+        claimant: claimant.clone(),
+        domain: DOMAIN,
+        network: s.env.ledger().network_id(),
+    };
+    let xdr: Bytes = message.to_xdr(&s.env);
+    assert_eq!(
+        s.canary.claim_hash(&claimant),
+        s.env.crypto().sha256(&xdr).to_bytes()
+    );
+}
+
+#[test]
+fn reads_extend_the_ttl() {
+    let s = setup(BOUNTY);
+    let ttl = |s: &Setup| {
+        s.env
+            .as_contract(&s.canary.address, || s.env.storage().instance().get_ttl())
+    };
+    assert_eq!(ttl(&s), TTL_EXTEND_TO);
+    let ledger = s.env.ledger().sequence();
+    s.env
+        .ledger()
+        .set_sequence_number(ledger + 31 * DAY_IN_LEDGERS);
+    s.canary.is_tripped();
+    assert_eq!(ttl(&s), TTL_EXTEND_TO);
+}
+
+#[test]
+fn trip_survives_archival() {
+    let s = setup(BOUNTY);
+    let claimant = Address::generate(&s.env);
+    let signature = sign(&s, &s.key, &s.canary.address, &claimant);
+    s.canary.claim(&claimant, &signature);
+
+    let ledger = s.env.ledger().sequence();
+    s.env
+        .ledger()
+        .set_sequence_number(ledger + TTL_EXTEND_TO + 1);
+    // The test host restores archived entries like an RPC-prepared transaction.
+    assert!(s.canary.is_tripped());
+    assert!(s.canary.try_claim(&claimant, &signature).is_err());
+}

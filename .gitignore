@@ -5,3 +5,4 @@ node_modules/
 .env.*
 .stellar/
 .DS_Store
+test_snapshots/
