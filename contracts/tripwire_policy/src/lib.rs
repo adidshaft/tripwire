@@ -3,8 +3,13 @@
 //!
 //! Normal mode: the passkey may `transfer` one token, up to a limit per rolling
 //! 24 hours. Quantum-only mode: it may do nothing. An account is in quantum-only
-//! mode once its canary has tripped or its ML-DSA key has called `lock`. There
-//! is no way back: the canary's flag never clears and there is no `unlock`.
+//! mode once its canary has tripped or its ML-DSA key has locked it. There is no
+//! way back: the canary's flag never clears and there is no `unlock`.
+//!
+//! The key can lock in two ways. `lock` goes through the account like any other
+//! call. `lock_signed` takes a signature directly, because account calls can be
+//! blocked: nonces belong to the account and not to a key, so an attacker with
+//! the passkey can use up the nonce of an ML-DSA call before it lands.
 //!
 //! `install`, `uninstall` and `lock` need the account's own authorization. The
 //! passkey cannot give it, because `install` insists on a rule that is scoped to
@@ -13,7 +18,9 @@
 use soroban_sdk::{
     auth::{Context, ContractContext},
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype,
-    panic_with_error, symbol_short, Address, Env, TryFromVal, Vec,
+    panic_with_error, symbol_short,
+    xdr::ToXdr,
+    Address, Bytes, BytesN, Env, Symbol, TryFromVal, Vec,
 };
 use stellar_accounts::{
     policies::Policy,
@@ -26,6 +33,8 @@ const WINDOW_IN_HOURS: u64 = 24;
 const DAY_IN_LEDGERS: u32 = 17_280;
 const TTL_THRESHOLD: u32 = 120 * DAY_IN_LEDGERS;
 const TTL_EXTEND_TO: u32 = 150 * DAY_IN_LEDGERS;
+
+const LOCK_DOMAIN: Symbol = symbol_short!("lock_v1");
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
@@ -44,6 +53,8 @@ pub enum PolicyError {
     /// Anything but a plain `transfer` out of the account.
     OnlyTransferAllowed = 4207,
     OverDailyLimit = 4208,
+    /// `lock_signed` with another key than the one registered.
+    WrongLockKey = 4209,
 }
 
 #[contracttype]
@@ -52,6 +63,21 @@ pub struct TripwireParams {
     /// Any contract with `is_tripped() -> bool`.
     pub canary: Address,
     pub daily_limit: i128,
+    /// The key for `lock_signed`, as it is registered in the account: key data
+    /// and the verifier contract that checks it.
+    pub lock_key: Bytes,
+    pub lock_verifier: Address,
+}
+
+/// What `lock_signed` signs: the SHA-256 of this struct's XDR. It has no nonce
+/// because locking twice changes nothing.
+#[contracttype]
+#[derive(Clone)]
+pub struct LockMessage {
+    pub domain: Symbol,
+    pub network: BytesN<32>,
+    pub policy: Address,
+    pub smart_account: Address,
 }
 
 #[contracttype]
@@ -67,6 +93,8 @@ pub struct Spend {
 pub struct RuleState {
     pub canary: Address,
     pub daily_limit: i128,
+    pub lock_key: Bytes,
+    pub lock_verifier: Address,
     /// One entry per hour with spending, oldest first, 25 at most.
     pub spends: Vec<Spend>,
     pub token: Address,
@@ -111,6 +139,13 @@ pub trait CanaryInterface {
     fn is_tripped(env: Env) -> bool;
 }
 
+/// The part of OpenZeppelin's `Verifier` used here.
+#[contractclient(name = "LockVerifierClient")]
+pub trait LockVerifierInterface {
+    fn verify(env: Env, hash: Bytes, key_data: Bytes, sig_data: Bytes) -> bool;
+    fn canonicalize_key(env: Env, key_data: Bytes) -> Bytes;
+}
+
 #[contract]
 pub struct TripwirePolicy;
 
@@ -119,15 +154,44 @@ impl TripwirePolicy {
     /// Puts the account in quantum-only mode for good.
     pub fn lock(e: &Env, smart_account: Address) {
         smart_account.require_auth();
-        let key = DataKey::Locked(smart_account.clone());
-        e.storage().persistent().set(&key, &true);
-        extend_ttl(e, &key);
-        TripwireLocked { smart_account }.publish(e);
+        set_locked(e, smart_account);
+    }
+
+    /// The same as `lock`, but authorized by a signature over
+    /// `lock_hash(smart_account)` instead of by the account. Anyone can submit
+    /// it, and there is no nonce an attacker could use up first.
+    ///
+    /// Such a signature works forever, so a stored one is a kill switch.
+    pub fn lock_signed(e: &Env, smart_account: Address, context_rule_id: u32, sig_data: Bytes) {
+        let state = load(e, &DataKey::Rule(smart_account.clone(), context_rule_id));
+        let hash = Self::lock_hash(e, smart_account.clone());
+        // The verifier traps on a bad signature and returns false on a wrong key.
+        if !LockVerifierClient::new(e, &state.lock_verifier).verify(
+            &hash.into(),
+            &state.lock_key,
+            &sig_data,
+        ) {
+            panic_with_error!(e, PolicyError::WrongLockKey);
+        }
+        set_locked(e, smart_account);
+    }
+
+    /// The 32-byte digest `lock_signed` needs a signature over.
+    pub fn lock_hash(e: &Env, smart_account: Address) -> BytesN<32> {
+        let message = LockMessage {
+            domain: LOCK_DOMAIN,
+            network: e.ledger().network_id(),
+            policy: e.current_contract_address(),
+            smart_account,
+        };
+        e.crypto().sha256(&message.to_xdr(e)).to_bytes()
     }
 
     pub fn is_quantum_only(e: &Env, smart_account: Address, context_rule_id: u32) -> bool {
-        let state = load(e, &DataKey::Rule(smart_account.clone(), context_rule_id));
-        is_locked(e, &smart_account) || CanaryClient::new(e, &state.canary).is_tripped()
+        is_locked(e, &smart_account) || {
+            let state = load(e, &DataKey::Rule(smart_account, context_rule_id));
+            CanaryClient::new(e, &state.canary).is_tripped()
+        }
     }
 
     pub fn get_state(e: &Env, smart_account: Address, context_rule_id: u32) -> RuleState {
@@ -182,6 +246,8 @@ impl Policy for TripwirePolicy {
         let TripwireParams {
             canary,
             daily_limit,
+            lock_key,
+            lock_verifier,
         } = install_params;
         // A rule scoped to the account or to this policy would let the passkey
         // authorize its own removal.
@@ -197,10 +263,14 @@ impl Policy for TripwirePolicy {
         }
         // Traps now, rather than on the first payment, if this is no canary.
         CanaryClient::new(e, &canary).is_tripped();
+        // Likewise for the lock key: traps if the verifier cannot take it.
+        LockVerifierClient::new(e, &lock_verifier).canonicalize_key(&lock_key);
 
         let state = RuleState {
             canary: canary.clone(),
             daily_limit,
+            lock_key,
+            lock_verifier,
             spends: Vec::new(e),
             token: token.clone(),
         };
@@ -234,6 +304,16 @@ fn load(e: &Env, key: &DataKey) -> RuleState {
         .persistent()
         .get(key)
         .unwrap_or_else(|| panic_with_error!(e, PolicyError::NotInstalled))
+}
+
+fn set_locked(e: &Env, smart_account: Address) {
+    let key = DataKey::Locked(smart_account.clone());
+    let already_locked = e.storage().persistent().has(&key);
+    e.storage().persistent().set(&key, &true);
+    extend_ttl(e, &key);
+    if !already_locked {
+        TripwireLocked { smart_account }.publish(e);
+    }
 }
 
 fn is_locked(e: &Env, smart_account: &Address) -> bool {

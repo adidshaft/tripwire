@@ -1,3 +1,4 @@
+#![allow(dead_code)] // each test file uses its own part of this
 //! An armed smart account, using the account and passkey verifier wasm that are
 //! deployed on testnet, plus software keys that sign for it.
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
@@ -12,7 +13,7 @@ use soroban_sdk::{
     testutils::{Address as _, Ledger as _},
     token::StellarAssetClient,
     vec,
-    xdr::ToXdr,
+    xdr::{self, ToXdr, WriteXdr},
     Address, Bytes, BytesN, Env, IntoVal, Map, String, Symbol, TryFromVal, Val, Vec,
 };
 use stellar_accounts::{
@@ -147,7 +148,16 @@ impl World {
         TripwireParams {
             canary: self.canary.address.clone(),
             daily_limit: LIMIT,
+            lock_key: self.mldsa_parts().1,
+            lock_verifier: self.mldsa_parts().0,
         }
+    }
+
+    fn mldsa_parts(&self) -> (Address, Bytes) {
+        let Signer::External(verifier, key_data) = &self.mldsa else {
+            unreachable!()
+        };
+        (verifier.clone(), key_data.clone())
     }
 
     pub fn add_rule(
@@ -231,24 +241,7 @@ impl World {
         let e = &self.env;
         let signature_payload = BytesN::from_array(e, &[3; 32]);
         let context_rule_ids = Vec::from_iter(e, calls.iter().map(|call| call.3));
-        let digest = AuthDigestPreimage {
-            account: self.account.clone(),
-            signature_payload: signature_payload.clone(),
-            context_rule_ids: context_rule_ids.clone(),
-        }
-        .digest(e)
-        .to_array();
-        let sig_data = if *signer == self.passkey {
-            self.webauthn_signature(&digest)
-        } else {
-            let mut bytes = Bytes::from_slice(e, &mldsa_key.public_key);
-            bytes.extend_from_slice(&mldsa_key.key.sign(&digest).encode());
-            bytes
-        };
-        let payload = AuthPayload {
-            signers: Map::from_array(e, [(signer.clone(), sig_data)]),
-            context_rule_ids,
-        };
+        let payload = self.sign(signer, mldsa_key, &signature_payload, context_rule_ids);
         let contexts = calls.iter().map(|(contract, function, args, _)| {
             Context::Contract(ContractContext {
                 contract: contract.clone(),
@@ -263,6 +256,90 @@ impl World {
             &Vec::from_iter(e, contexts),
         );
         result.map_err(|error| std::format!("{error:?} {}", self.diagnostics()))
+    }
+
+    /// What the account expects as its signature, signed by `signer`.
+    fn sign(
+        &self,
+        signer: &Signer,
+        mldsa_key: &MlDsaKey,
+        signature_payload: &BytesN<32>,
+        context_rule_ids: Vec<u32>,
+    ) -> AuthPayload {
+        let e = &self.env;
+        let digest = AuthDigestPreimage {
+            account: self.account.clone(),
+            signature_payload: signature_payload.clone(),
+            context_rule_ids: context_rule_ids.clone(),
+        }
+        .digest(e)
+        .to_array();
+        let sig_data = if *signer == self.passkey {
+            self.webauthn_signature(&digest)
+        } else {
+            mldsa_sig_data(e, mldsa_key, &digest)
+        };
+        AuthPayload {
+            signers: Map::from_array(e, [(signer.clone(), sig_data)]),
+            context_rule_ids,
+        }
+    }
+
+    /// A signature for `lock_signed` by `key`, or by the account's own key.
+    pub fn lock_signature(&self, key: Option<&MlDsaKey>) -> Bytes {
+        self.lock_signature_for(&self.account, key)
+    }
+
+    pub fn lock_signature_for(&self, account: &Address, key: Option<&MlDsaKey>) -> Bytes {
+        let hash = self.policy.lock_hash(account).to_array();
+        mldsa_sig_data(&self.env, key.unwrap_or(&self.mldsa_key), &hash)
+    }
+
+    /// Puts one signed authorization entry per call on the next invocation, the
+    /// way a real transaction would. `children` go below the call in the tree.
+    pub fn set_entries(&self, entries: &[(&Signer, &Call, &[Call], i64)]) {
+        let entries: std::vec::Vec<_> = entries
+            .iter()
+            .map(|(signer, call, children, nonce)| self.entry(signer, call, children, *nonce))
+            .collect();
+        self.env.set_auths(&entries);
+    }
+
+    fn entry(
+        &self,
+        signer: &Signer,
+        call: &Call,
+        children: &[Call],
+        nonce: i64,
+    ) -> xdr::SorobanAuthorizationEntry {
+        let e = &self.env;
+        let mut root_invocation = invocation(e, call);
+        let children: std::vec::Vec<_> = children.iter().map(|call| invocation(e, call)).collect();
+        let rules = Vec::from_iter(e, std::iter::repeat_n(call.3, 1 + children.len()));
+        root_invocation.sub_invocations = children.try_into().unwrap();
+
+        let signature_expiration_ledger = e.ledger().sequence() + 100;
+        let preimage =
+            xdr::HashIdPreimage::SorobanAuthorization(xdr::HashIdPreimageSorobanAuthorization {
+                network_id: xdr::Hash(e.ledger().network_id().to_array()),
+                nonce,
+                signature_expiration_ledger,
+                invocation: root_invocation.clone(),
+            });
+        let preimage = preimage.to_xdr(xdr::Limits::none()).unwrap();
+        let payload = BytesN::from_array(e, &Sha256::digest(preimage).into());
+        let signature: Val = self
+            .sign(signer, &self.mldsa_key, &payload, rules)
+            .into_val(e);
+        xdr::SorobanAuthorizationEntry {
+            credentials: xdr::SorobanCredentials::Address(xdr::SorobanAddressCredentials {
+                address: self.account.clone().into(),
+                nonce,
+                signature_expiration_ledger,
+                signature: xdr::ScVal::try_from_val(e, &signature).unwrap(),
+            }),
+            root_invocation,
+        }
     }
 
     /// The contract errors the host logged during the last call.
@@ -287,6 +364,27 @@ impl World {
             client_data: Bytes::from_slice(e, client_data.as_bytes()),
         }
         .to_xdr(e)
+    }
+}
+
+fn mldsa_sig_data(e: &Env, key: &MlDsaKey, message: &[u8]) -> Bytes {
+    let mut bytes = Bytes::from_slice(e, &key.public_key);
+    bytes.extend_from_slice(&key.key.sign(message).encode());
+    bytes
+}
+
+fn invocation(e: &Env, (contract, function, args, _): &Call) -> xdr::SorobanAuthorizedInvocation {
+    let args: std::vec::Vec<_> = args
+        .iter()
+        .map(|arg| xdr::ScVal::try_from_val(e, &arg).unwrap())
+        .collect();
+    xdr::SorobanAuthorizedInvocation {
+        function: xdr::SorobanAuthorizedFunction::ContractFn(xdr::InvokeContractArgs {
+            contract_address: contract.clone().into(),
+            function_name: xdr::ScSymbol((*function).try_into().unwrap()),
+            args: args.try_into().unwrap(),
+        }),
+        sub_invocations: xdr::VecM::default(),
     }
 }
 
