@@ -13,6 +13,44 @@ how it works:
 
 **https://tripwire-drill.vercel.app**
 
+two things on there: check any address, and the fire drill.
+
+### check an address
+
+paste any stellar address, mainnet or testnet, and it says if forged signatures would be enough to empty it. read-only, it never signs or sends anything. every scan has its own link, like [circle's usdc issuer on mainnet](https://tripwire-drill.vercel.app/#scan/mainnet/GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN) or an [armed tripwire wallet on testnet](https://tripwire-drill.vercel.app/#scan/testnet/CBX2DAEVPCYA2FG2H7IJJZ4G5RJPK6WZQ4KD66DYXP6VXKETBUO5TN3G).
+
+what it reads:
+
+- **`G` accounts**: signers, weights, thresholds, balances, and what it issues. from horizon
+- **`C` accounts**: only openzeppelin smart accounts (what smart account kit makes), recognised by wasm hash. all their rules, keys and policies, straight from the contract over rpc. for a tripwire wallet also the mode, limit, what's left today and the canary
+
+what the verdicts mean:
+
+| verdict | meaning |
+|---|---|
+| exposed | forged elliptic curve signatures (ed25519 or a passkey) are enough to act with no limit |
+| partly protected | they're enough for something but a limit holds them back, usually a daily one. if the limit is bigger than the balance it says that right in the headline |
+| protected | every way in needs a post-quantum key, or is shut for good |
+| no verdict | nothing to judge, nobody can use it at all, or it can't read it. it says which, no guessing |
+
+no score, each verdict lists the facts it's based on so you can check them. basically every normal account is exposed, that's just how stellar works today. "exposed" doesn't mean someone can do it now, no known quantum computer can.
+
+what it can't tell:
+
+- other smart wallets and customised ones, it says "can't read this contract"
+- token approvals a wallet gave out. you can't list those on-chain
+- everything a `C` address holds. it looks up xlm, usdc and tokens its rules mention. for `G` accounts, claimable balances and defi positions are not counted
+- dollar values are rough and only for xlm and circle's usdc on mainnet, xlm priced from stellar's own order book. everything else is shown without a value
+- anything that isn't about signatures: stolen phones, leaked keys, contract bugs
+- if someone still has the post-quantum key. only a hash of it is on-chain
+- it can't move your funds. from an exposed result it sends you to the drill, which is testnet practice. moving a real account is a manual transfer for now, and tripwire isn't on mainnet
+
+same thing in the terminal: `cd client && npm ci && npm run scan -- <address> mainnet`. `npm run check-scan` runs it on 27 real addresses with known answers ([scan-examples.json](deployments/scan-examples.json)), a lot of them testnet wallets set up to trick it, like one that has the tripwire rule but whose passkey kept full access. i had claude attack the scanner too and it got a bunch wrong at first (called a dead wallet "protected", called keys forgeable that can't sign at all), those are fixed and in the list now.
+
+on mainnet it was tried on ordinary, multisig and locked accounts, and on 35 real openzeppelin wallets. all 35 were a single passkey with no limit, so policies and mixed keys are only tested on testnet.
+
+### the fire drill
+
 needs a device with a passkey (touch id, windows hello, a phone...). no account, no extension, no funds. to run it yourself, node 22.12+ and:
 
 ```bash
@@ -40,7 +78,7 @@ what's behind the page:
 - **the ML-DSA key** is only in the tab's memory while a step needs it, never in browser storage. reload and it's gone, you load the file again. still, for real money you'd make it on an offline machine and not on a web page
 - wallet address, passkey id and the throwaway fee keys are in localStorage so a reload doesn't lose the drill
 
-`npm run e2e` in `web` does both drills (trip and lock) in your installed chrome with a virtual passkey, on testnet. about 2 min. last saved run with all the txs is in [browser-drill.json](deployments/browser-drill.json).
+`npm run e2e` in `web` runs the scanner over those 27 addresses, then does both drills (trip and lock) in your installed chrome with a virtual passkey, on testnet. about 3 min, `-- --scan` for only the scanner. last saved run with all the txs is in [browser-drill.json](deployments/browser-drill.json).
 
 it's a static site, `npm run build` gives you `dist/`. the hosted one is that folder on vercel, uploaded by hand, so it doesn't update on push. it has to be on https or localhost for passkeys to work.
 
@@ -116,7 +154,7 @@ till step 3 the passkey can still do everything.
 
 - in the terminal drill the "passkey" is a secp256r1 key in software. the browser one uses real passkeys
 - i ran the browser drill in chrome with a virtual authenticator (chrome's own webauthn, but no finger on a sensor). not tried yet with a real touch id, a phone, safari or firefox
-- there's no wallet app here, the page is only the drill
+- there's no wallet app here, the page is only the scanner and the drill
 - nobody forged anything in the drill, it uses the published drill key
 - **a silent attacker can spend up to the daily limit, every day, till the canary trips or you lock it.** if they can forge and ignore the bounty, the limit is all that protects you
 - arm a new wallet and move funds in. if an old passkey gave someone a token `approve`, that survives arming, the trip and the lock, and there's no way to list those on-chain. an attacker who had the passkey before arming could also plant a lock that kills the passkey later (funds stay safe)
@@ -160,6 +198,6 @@ stellar keys generate tripwire --network testnet --fund
 
 - `contracts` - the contracts
 - `integration` - attack tests
-- `web` - the browser drill
-- `client` - ts scripts, and the signing and arming code the page uses too
+- `web` - the scanner page and the browser drill
+- `client` - ts scripts, and the scanning, signing and arming code the page uses too
 - `deployments` - contract ids and saved runs
