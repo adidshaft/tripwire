@@ -11,7 +11,9 @@ how it works:
 
 ## try it in the browser
 
-needs node 22.12+ and a device with a passkey (touch id, windows hello, a phone...). no account, no extension, no funds
+**https://tripwire-drill.vercel.app**
+
+needs a device with a passkey (touch id, windows hello, a phone...). no account, no extension, no funds. to run it yourself, node 22.12+ and:
 
 ```bash
 cd web && npm ci && npm start
@@ -40,7 +42,7 @@ what's behind the page:
 
 `npm run e2e` in `web` does both drills (trip and lock) in your installed chrome with a virtual passkey, on testnet. about 2 min. last saved run with all the txs is in [browser-drill.json](deployments/browser-drill.json).
 
-it's a static site, `npm run build` gives you `dist/`. it has to be on https or localhost for passkeys to work.
+it's a static site, `npm run build` gives you `dist/`. the hosted one is that folder on vercel, uploaded by hand, so it doesn't update on push. it has to be on https or localhost for passkeys to work.
 
 ## run the fire drill in the terminal
 
@@ -114,7 +116,6 @@ till step 3 the passkey can still do everything.
 
 - in the terminal drill the "passkey" is a secp256r1 key in software. the browser one uses real passkeys
 - i ran the browser drill in chrome with a virtual authenticator (chrome's own webauthn, but no finger on a sensor). not tried yet with a real touch id, a phone, safari or firefox
-- no hosted link yet, you have to run the page yourself
 - there's no wallet app here, the page is only the drill
 - nobody forged anything in the drill, it uses the published drill key
 - **a silent attacker can spend up to the daily limit, every day, till the canary trips or you lock it.** if they can forge and ignore the bounty, the limit is all that protects you
