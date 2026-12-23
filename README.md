@@ -1,20 +1,107 @@
 # tripwire
 
-stellar smart account that stops trusting its passkey once someone proves elliptic curve signatures are broken. building this for Stellar Hacks: Full Orbit, still wip.
+stellar smart account that stops trusting its passkey once someone proves elliptic curve signatures are broken. building this for Stellar Hacks: Full Orbit, still wip. testnet only.
 
-right now it only has the day 1 spike: sign with ML-DSA-65 in js, verify it on testnet. numbers and decisions are in [SPIKE.md](SPIKE.md).
+how it works:
 
-## try it
+- there's a bounty contract (the canary) locked to a secp256r1 key that nobody has. the only way to take the bounty is to forge a signature
+- your passkey can only send one token, up to a daily limit. a post-quantum key (ML-DSA-65) is the real owner of the account
+- if the bounty gets claimed, every passkey watching that canary is dead, in that same tx. nothing the passkey signs can bring it back
+- you can also lock the passkey yourself with the ML-DSA key, without waiting for the canary
 
-needs node 22.12+, no keys and no rust
+## run the fire drill
+
+needs node 22.12+, no keys, no rust
 
 ```bash
-cd client && npm ci && npm run spike
+cd client && npm ci && npm run fire-drill
 ```
 
-it sends 7 real testnet txs, some are tampered on purpose and have to fail. exits non-zero if anything is off.
+takes about 2 min. it makes two fresh wallets on testnet, arms them, and runs the whole story with real txs. the ones that should fail really fail on-chain. exits non-zero if anything is off.
 
-## contract
+last saved run, all txs are in [fire-drill.json](deployments/fire-drill.json):
+
+| step | result | tx |
+|---|---|---|
+| drill canary: deployed | works | [`f63cab55`](https://stellar.expert/explorer/testnet/tx/f63cab55e30b06964b98d591ff3a4aa667eb240d16b7327956ff54fae8808c4b) |
+| drill canary: claimed with its published key, standing in for a forged signature | works | [`2d6df173`](https://stellar.expert/explorer/testnet/tx/2d6df173d3e102dbd5eb45dab5e81f74fa2cebc769ec9ad9f36135782254ee0f) |
+| drill canary: bounty paid out | works | [`a7b0393f`](https://stellar.expert/explorer/testnet/tx/a7b0393f3b8460d2e0563389ba5ca53d35b445cc68af887ec4cb0435d6eb731d) |
+| wallet 1: created with the passkey as root | works | [`19481ad5`](https://stellar.expert/explorer/testnet/tx/19481ad53adb2f62a016a188facca7e08e0f05bb91449bd9f4dd0963cd84c430) |
+| wallet 1: add ML-DSA root rule | works | [`3f35468a`](https://stellar.expert/explorer/testnet/tx/3f35468a876c762a2f83ab1467874b6a456d44e2dbb310a01118998a29e3e994) |
+| wallet 1: add passkey daily rule | works | [`5927ee23`](https://stellar.expert/explorer/testnet/tx/5927ee23abdf291d5b735b4623cea90610652d9a907352914755a573242e1126) |
+| wallet 1: remove original passkey rule | works | [`84a3b244`](https://stellar.expert/explorer/testnet/tx/84a3b2441ef93d1c5a9e1b1f414dc1fd3b414e966c60dad2809a59ba852ff376) |
+| wallet 1: passkey pays 60 XLM | works | [`a1a7e1ec`](https://stellar.expert/explorer/testnet/tx/a1a7e1ec7ca120f6974634974588cf5b3ac5be027af44a42b11a1bfc467dacde) |
+| wallet 1: passkey pays another 60 XLM, over the limit | refused (4208) | [`a2d2a328`](https://stellar.expert/explorer/testnet/tx/a2d2a32833193b1d3ad9acd2ea13154c0eab79569f497a347e6b30bbbc62eebd) |
+| wallet 1: passkey tries to remove the policy | refused (3002) | [`3be43dca`](https://stellar.expert/explorer/testnet/tx/3be43dca0f9dea7fa7bb05449fbfe49fc594778eea7aa90d68b315cd201e59d5) |
+| wallet 1: passkey pays 10 XLM, signed before the trip | refused (4205) | [`b3fd21c0`](https://stellar.expert/explorer/testnet/tx/b3fd21c00c5c343acdbbe50341c70423baf4a64881950c4a80a4b248e8019fb3) |
+| wallet 1: ML-DSA key moves everything to safety | works | [`95108847`](https://stellar.expert/explorer/testnet/tx/951088472c1821474a058871261a7961e007f775179fd49968d051cb8e6861b0) |
+| wallet 2: created with the passkey as root | works | [`eb887c5d`](https://stellar.expert/explorer/testnet/tx/eb887c5d814faa23a4275c3141c2c2caa7bbe72beb3dff25c2517af117a83ae7) |
+| wallet 2: add ML-DSA root rule | works | [`c8526928`](https://stellar.expert/explorer/testnet/tx/c8526928685dd052bfae942c0674c584f4e962f2a0e3fe32ee8588b190ec7e86) |
+| wallet 2: add passkey daily rule | works | [`798b2e0f`](https://stellar.expert/explorer/testnet/tx/798b2e0fa05a03441b96e2d22eae3ea328280b01f94d5ffc639752768023c951) |
+| wallet 2: remove original passkey rule | works | [`fff632e1`](https://stellar.expert/explorer/testnet/tx/fff632e1b29a61a62eb9233410dc0bda1ac76539b36cf57d747fc9afc4ed54cf) |
+| wallet 2: passkey pays 10 XLM | works | [`a4ffef18`](https://stellar.expert/explorer/testnet/tx/a4ffef182975401152871aaab2dbeed8c32e127129fe8f49ab75a9ba6d5f84b7) |
+| wallet 2: ML-DSA key locks the passkey out | works | [`afef26b9`](https://stellar.expert/explorer/testnet/tx/afef26b903debf6fdffa7462caf8560f4302e093b4d2c3226b66e7b067e03754) |
+| wallet 2: passkey pays 10 XLM, signed before the lock | refused (4206) | [`960b73f7`](https://stellar.expert/explorer/testnet/tx/960b73f76a55e0296488cb06d89655f7245686766e9441867468c60b37c82a23) |
+| wallet 2: ML-DSA key pays 500 XLM | works | [`9fb0b6fa`](https://stellar.expert/explorer/testnet/tx/9fb0b6fad5bffeea19a1ec161f008e4c939b8a5b5c960d7e7073deb52b64a8d4) |
+
+error codes: 4205 canary tripped, 4206 locked, 4208 over daily limit, 3002 is the openzeppelin account saying the passkey's rule doesn't cover that call.
+
+## whats deployed
+
+| what | contract | deploy tx |
+|---|---|---|
+| canary, the real one, 1000 testnet xlm inside ([`31a1a4ee`](https://stellar.expert/explorer/testnet/tx/31a1a4ee7d2c2a10f81a2450cfa7992dafb388b1d397f532985494724423f441)) | [`CDJLCQAPNOAG7N7M33JWQOL5XXPD65MICTBGHDZHFXGHKNF2KLJYPIIJ`](https://stellar.expert/explorer/testnet/contract/CDJLCQAPNOAG7N7M33JWQOL5XXPD65MICTBGHDZHFXGHKNF2KLJYPIIJ) | [`a3f1c24c`](https://stellar.expert/explorer/testnet/tx/a3f1c24c0be5e510fcb9833785b9f0e821a25a6ba28021d9bda8c7f46702380a) |
+| tripwire policy | [`CDSXJYU52BVZFFNIQ5ZZ2T6YQOIXJARKQL2P5HAFEU4Y3OHRT6WYCUG3`](https://stellar.expert/explorer/testnet/contract/CDSXJYU52BVZFFNIQ5ZZ2T6YQOIXJARKQL2P5HAFEU4Y3OHRT6WYCUG3) | [`392ac66c`](https://stellar.expert/explorer/testnet/tx/392ac66cf859e385adfa80980a1a910cf1dad6d2c7f766abdaaa4598ee3fd4b7) |
+| ML-DSA verifier | [`CCXNC5A6GV7PXXAQUDTDHPTOFBOMUS2LAR2LNMLVUHINWNYB3KVOTGM2`](https://stellar.expert/explorer/testnet/contract/CCXNC5A6GV7PXXAQUDTDHPTOFBOMUS2LAR2LNMLVUHINWNYB3KVOTGM2) | [`1ce8f20b`](https://stellar.expert/explorer/testnet/tx/1ce8f20b0e90c802aec1a361be58361166309f77d24c008b17344532237fb44d) |
+
+from the last drill: [`CDNJEAZQKK7KDLWXQEJMF7RA5Q5NWJ5GF4WDANG23EJCA26EIF26SRE7`](https://stellar.expert/explorer/testnet/contract/CDNJEAZQKK7KDLWXQEJMF7RA5Q5NWJ5GF4WDANG23EJCA26EIF26SRE7) (drill canary), [`CBA5BQ6ZE27TE2PYHAD3IQYNYY3L2NRZH7MJO56IYA2ZGRDFG5DKVIIX`](https://stellar.expert/explorer/testnet/contract/CBA5BQ6ZE27TE2PYHAD3IQYNYY3L2NRZH7MJO56IYA2ZGRDFG5DKVIIX) (wallet 1), [`CCOF7KWZCN33IX77IPGAVY22WW2TAR2J36C4O5YCATANSAEYHOPUFGXW`](https://stellar.expert/explorer/testnet/contract/CCOF7KWZCN33IX77IPGAVY22WW2TAR2J36C4O5YCATANSAEYHOPUFGXW) (wallet 2). wasm hashes are in [testnet.json](deployments/testnet.json).
+
+check that nobody has the canary key:
+
+```bash
+cd client && npm run check-canary
+```
+
+it's `sha256(phrase + counter)` as the x coordinate, first one that lands on the curve, even y. the phrase is `Tripwire canary v1. Nobody knows the private key of this point.` and it works on the first try (counter 0). the command redoes that and compares it with the live contract.
+
+the fire drill uses its own **drill canary**: same wasm but the key is public on purpose, and the contract's `label` says `DRILL, the key is public`. a canary only trips once, so each run deploys a new one.
+
+## arming a wallet
+
+`npm run arm` makes a normal passkey wallet (same account contract smart account kit uses) and arms it:
+
+1. passkey adds the ML-DSA key as root
+2. passkey adds its own small rule: one token, tripwire policy
+3. ML-DSA key removes the original passkey rule
+4. script reads the account back and checks only those two rules are left
+
+till step 3 the passkey can still do everything.
+
+## whats mocked, and the limits
+
+- the "passkey" is a secp256r1 key in software that makes the same data a real one would. real passkeys and the browser part are not done yet
+- nobody forged anything in the drill, it uses the published drill key
+- **a silent attacker can spend up to the daily limit, every day, till the canary trips or you lock it.** if they can forge and ignore the bounty, the limit is all that protects you
+- arm a new wallet and move funds in. if an old passkey gave someone a token `approve`, that survives arming, the trip and the lock, and there's no way to list those on-chain. an attacker who had the passkey before arming could also plant a lock that kills the passkey later (funds stay safe)
+- lock and trip are permanent, no unlock. to use a passkey again you make a new wallet
+- to clean up later, remove the passkey's whole rule. removing only the policy leaves the passkey with no limit (only the ML-DSA key can do that)
+- someone with the passkey can block normal ML-DSA txs by burning the account's nonces. so locking has its own path with no nonce, `lock_signed`. lock first, then move funds
+- bounty can't be withdrawn, only claimed
+- the rest of stellar still uses ed25519 (classic accounts, issuers, validators). this only protects the smart account
+- not audited. i had claude do an adversarial review and fixed what it found, that's not the same thing
+
+## contracts
+
+- `canary` - the bounty and the permanent tripped flag. `claim` trips it, `pay_out` sends the money, split so a payment problem can't stop the trip
+- `tripwire_policy` - what the passkey is allowed to do. only `transfer`, rolling 24h limit, nothing in quantum-only mode
+- `mldsa_verifier` - checks ML-DSA-65 for the openzeppelin account. registers `sha256(key)` since the account caps keys at 256 bytes
+- `mldsa_spike` - day 1 test, see [SPIKE.md](SPIKE.md)
+
+we use our own daily limit and not openzeppelin's, theirs counts ledgers and ours counts real time. you can still put theirs on the same rule, there's a test for it.
+
+storage: every use pushes expiry out to 150 days. if something does get archived the passkey tx fails till it's restored, so it can't forget a trip or a lock. tested locally only, can't wait 150 days on testnet.
+
+## build and test
 
 needs rustup and stellar cli 30.0.1. use `stellar contract build`, plain cargo build won't work for wasm.
 
@@ -23,16 +110,18 @@ cargo test
 stellar contract build
 ```
 
-deploy your own copy:
+`integration/tests` has the attacks: over limit, `approve`, disarming, nonce burning, wrong keys and so on, against the real openzeppelin account wasm from testnet. canary ones are in `contracts/canary/src/test.rs`.
+
+deploy your own:
 
 ```bash
-stellar keys generate tripwire-spike --network testnet --fund
-stellar contract deploy --wasm target/wasm32v1-none/release/mldsa_spike.wasm --source tripwire-spike --network testnet
-cd client && npm run spike <contract ID>
+stellar keys generate tripwire --network testnet --fund
+(cd client && npm ci) && scripts/deploy.sh tripwire
 ```
 
 ## folders
 
-- `contracts/mldsa_spike` - the spike contract
-- `client` - ts code, `src/spike.ts` is the main one
-- `deployments` - contract ids and saved results
+- `contracts` - the contracts
+- `integration` - attack tests
+- `client` - ts scripts. `fire-drill.ts`, `arm.ts`, `canary-key.ts`
+- `deployments` - contract ids and saved runs

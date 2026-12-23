@@ -52,7 +52,7 @@ the oz account (`stellar-accounts` 0.8.0, wasm `c514d35e…`, same one smart acc
 | rule | scope | signer | policies |
 |---|---|---|---|
 | root | `Default` (anything) | ml-dsa key | none |
-| daily | `CallContract(token)` | passkey | tripwire, spending limit |
+| daily | `CallContract(token)` | passkey | tripwire |
 
 - `Policy::enforce` is a normal contract call, so it can read the canary flag and panic if it's tripped
 - it also sees the call args and has storage, so the daily limit works. oz already has a `spending_limit` policy too
@@ -61,7 +61,7 @@ the oz account (`stellar-accounts` 0.8.0, wasm `c514d35e…`, same one smart acc
 
 tested this with throwaway code (not in this repo) in the local test host, against the real account + webauthn wasm pulled from testnet. all 7 tests passed: daily limit, canary trip, manual lock, passkey locked out of admin stuff, arming an old wallet. account + both signatures + policy + canary came to about 9.7M instructions.
 
-not run on testnet yet. and i only read oz's `spending_limit`, didn't test it next to ours.
+update: this is built and running on testnet now, see the [README](README.md). oz's `spending_limit` works next to ours too.
 
 things to work around:
 
@@ -83,4 +83,4 @@ own account is still the fallback, but then we write all the auth and passkey co
 
 - signing in a browser, only did node
 - a real passkey, the test built webauthn data in code
-- what happens if canary or policy storage gets archived. should block the passkey but not tested
+- archived canary or policy storage on testnet. locally it stays tripped/locked
