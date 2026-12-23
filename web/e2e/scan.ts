@@ -15,6 +15,14 @@ const NOT_ADDRESSES: [input: string, says: string][] = [
   ["GDUKMGUGDZQK6YHYA5Z6AY2G4XDSZPSZ3SW5UN3ARVMO6QSRDWP5YLEY", "has a typo"],
   ["MA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVAAAAAAAAAAAAAJLK", "muxed address"],
   [SECRET, "secret key"],
+  [`my key: ${SECRET.slice(0, -1)}A`, "secret key"],
+];
+
+/** Links that are broken, or that carry something they should not. */
+const BAD_LINKS: [hash: string, says: string][] = [
+  ["#scan/mainnet/%", "not a Stellar address"],
+  [`#scan/${SECRET}`, "secret key"],
+  [`#scan/mainnet/key:${SECRET}`, "secret key"],
 ];
 
 export async function checkScanner(browser: Browser, url: string, shots?: string) {
@@ -42,7 +50,15 @@ export async function checkScanner(browser: Browser, url: string, shots?: string
     await page.getByRole("alert").getByText(says).waitFor({ timeout: 5_000 });
     console.log(`scan: refused ${says}`);
   }
-  if ((await field.inputValue()) || page.url().includes(SECRET) || requests.some((request) => request.includes(SECRET))) {
+  for (const [hash, says] of BAD_LINKS) {
+    await page.goto("about:blank");
+    await page.goto(new URL(hash, url).href);
+    await page.getByRole("alert").getByText(says).waitFor({ timeout: 5_000 });
+    if ((await page.evaluate(() => location.href + document.querySelector("input")!.value)).includes(SECRET)) {
+      problems.push(`a secret key stayed on the page after opening ${says}`);
+    }
+  }
+  if (page.url().includes(SECRET) || page.url().includes(SECRET) || requests.some((request) => request.includes(SECRET))) {
     problems.push("a pasted secret key was kept or sent");
   }
 
