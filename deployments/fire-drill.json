@@ -1,0 +1,236 @@
+{
+  "ranAt": "2026-12-23T05:40:34.106Z",
+  "wallet1": "CBA5BQ6ZE27TE2PYHAD3IQYNYY3L2NRZH7MJO56IYA2ZGRDFG5DKVIIX",
+  "drillCanary": "CDNJEAZQKK7KDLWXQEJMF7RA5Q5NWJ5GF4WDANG23EJCA26EIF26SRE7",
+  "wallet2": "CCOF7KWZCN33IX77IPGAVY22WW2TAR2J36C4O5YCATANSAEYHOPUFGXW",
+  "steps": [
+    {
+      "name": "drill canary: deployed",
+      "ok": true,
+      "expected": "succeeds",
+      "txHash": "f63cab55e30b06964b98d591ff3a4aa667eb240d16b7327956ff54fae8808c4b",
+      "succeeded": true,
+      "contractErrors": [],
+      "instructions": 989273,
+      "txSizeBytes": 992,
+      "feeChargedStroops": 881689
+    },
+    {
+      "name": "drill canary: claimed with its published key, standing in for a forged signature",
+      "ok": true,
+      "expected": "succeeds",
+      "txHash": "2d6df173d3e102dbd5eb45dab5e81f74fa2cebc769ec9ad9f36135782254ee0f",
+      "succeeded": true,
+      "contractErrors": [],
+      "instructions": 3700740,
+      "txSizeBytes": 460,
+      "feeChargedStroops": 187870
+    },
+    {
+      "name": "drill canary: bounty paid out",
+      "ok": true,
+      "expected": "succeeds",
+      "txHash": "a7b0393f3b8460d2e0563389ba5ca53d35b445cc68af887ec4cb0435d6eb731d",
+      "succeeded": true,
+      "contractErrors": [],
+      "instructions": 770569,
+      "txSizeBytes": 544,
+      "feeChargedStroops": 6493
+    },
+    {
+      "name": "wallet 1: created with the passkey as root",
+      "ok": true,
+      "expected": "succeeds",
+      "txHash": "19481ad53adb2f62a016a188facca7e08e0f05bb91449bd9f4dd0963cd84c430",
+      "succeeded": true,
+      "contractErrors": [],
+      "instructions": 2148550,
+      "txSizeBytes": 1276,
+      "feeChargedStroops": 128615
+    },
+    {
+      "name": "wallet 1: add ML-DSA root rule",
+      "ok": true,
+      "expected": "succeeds",
+      "txHash": "3f35468a876c762a2f83ab1467874b6a456d44e2dbb310a01118998a29e3e994",
+      "succeeded": true,
+      "contractErrors": [],
+      "instructions": 6755982,
+      "txSizeBytes": 2124,
+      "feeChargedStroops": 335624
+    },
+    {
+      "name": "wallet 1: add passkey daily rule",
+      "ok": true,
+      "expected": "succeeds",
+      "txHash": "5927ee23abdf291d5b735b4623cea90610652d9a907352914755a573242e1126",
+      "succeeded": true,
+      "contractErrors": [],
+      "instructions": 8536608,
+      "txSizeBytes": 3260,
+      "feeChargedStroops": 1288056
+    },
+    {
+      "name": "wallet 1: remove original passkey rule",
+      "ok": true,
+      "expected": "succeeds",
+      "txHash": "84a3b2441ef93d1c5a9e1b1f414dc1fd3b414e966c60dad2809a59ba852ff376",
+      "succeeded": true,
+      "contractErrors": [],
+      "instructions": 5484377,
+      "txSizeBytes": 6444,
+      "feeChargedStroops": 238112
+    },
+    {
+      "name": "wallet 1: passkey pays 60 XLM",
+      "ok": true,
+      "expected": "succeeds",
+      "txHash": "a1a7e1ec7ca120f6974634974588cf5b3ac5be027af44a42b11a1bfc467dacde",
+      "succeeded": true,
+      "contractErrors": [],
+      "instructions": 6771401,
+      "txSizeBytes": 2256,
+      "feeChargedStroops": 409147
+    },
+    {
+      "name": "wallet 1: passkey pays another 60 XLM, over the limit",
+      "ok": true,
+      "expected": "refused with 4208",
+      "txHash": "a2d2a32833193b1d3ad9acd2ea13154c0eab79569f497a347e6b30bbbc62eebd",
+      "succeeded": false,
+      "contractErrors": [
+        4208
+      ],
+      "instructions": 6779133,
+      "txSizeBytes": 2256,
+      "feeChargedStroops": 13867
+    },
+    {
+      "name": "wallet 1: passkey tries to remove the policy",
+      "ok": true,
+      "expected": "refused with 3002",
+      "txHash": "3be43dca0f9dea7fa7bb05449fbfe49fc594778eea7aa90d68b315cd201e59d5",
+      "succeeded": false,
+      "contractErrors": [
+        3002
+      ],
+      "instructions": 6779133,
+      "txSizeBytes": 2096,
+      "feeChargedStroops": 13518
+    },
+    {
+      "name": "wallet 1: passkey pays 10 XLM, signed before the trip",
+      "ok": true,
+      "expected": "refused with 4205",
+      "txHash": "b3fd21c00c5c343acdbbe50341c70423baf4a64881950c4a80a4b248e8019fb3",
+      "succeeded": false,
+      "contractErrors": [
+        4205
+      ],
+      "instructions": 6779133,
+      "txSizeBytes": 2256,
+      "feeChargedStroops": 13867
+    },
+    {
+      "name": "wallet 1: ML-DSA key moves everything to safety",
+      "ok": true,
+      "expected": "succeeds",
+      "txHash": "951088472c1821474a058871261a7961e007f775179fd49968d051cb8e6861b0",
+      "succeeded": true,
+      "contractErrors": [],
+      "instructions": 4724289,
+      "txSizeBytes": 6640,
+      "feeChargedStroops": 23104
+    },
+    {
+      "name": "wallet 2: created with the passkey as root",
+      "ok": true,
+      "expected": "succeeds",
+      "txHash": "eb887c5d814faa23a4275c3141c2c2caa7bbe72beb3dff25c2517af117a83ae7",
+      "succeeded": true,
+      "contractErrors": [],
+      "instructions": 2148550,
+      "txSizeBytes": 1276,
+      "feeChargedStroops": 128615
+    },
+    {
+      "name": "wallet 2: add ML-DSA root rule",
+      "ok": true,
+      "expected": "succeeds",
+      "txHash": "c8526928685dd052bfae942c0674c584f4e962f2a0e3fe32ee8588b190ec7e86",
+      "succeeded": true,
+      "contractErrors": [],
+      "instructions": 6755982,
+      "txSizeBytes": 2124,
+      "feeChargedStroops": 335624
+    },
+    {
+      "name": "wallet 2: add passkey daily rule",
+      "ok": true,
+      "expected": "succeeds",
+      "txHash": "798b2e0fa05a03441b96e2d22eae3ea328280b01f94d5ffc639752768023c951",
+      "succeeded": true,
+      "contractErrors": [],
+      "instructions": 8539702,
+      "txSizeBytes": 3260,
+      "feeChargedStroops": 1541741
+    },
+    {
+      "name": "wallet 2: remove original passkey rule",
+      "ok": true,
+      "expected": "succeeds",
+      "txHash": "fff632e1b29a61a62eb9233410dc0bda1ac76539b36cf57d747fc9afc4ed54cf",
+      "succeeded": true,
+      "contractErrors": [],
+      "instructions": 5485672,
+      "txSizeBytes": 6444,
+      "feeChargedStroops": 491795
+    },
+    {
+      "name": "wallet 2: passkey pays 10 XLM",
+      "ok": true,
+      "expected": "succeeds",
+      "txHash": "a4ffef182975401152871aaab2dbeed8c32e127129fe8f49ab75a9ba6d5f84b7",
+      "succeeded": true,
+      "contractErrors": [],
+      "instructions": 6771843,
+      "txSizeBytes": 2256,
+      "feeChargedStroops": 409147
+    },
+    {
+      "name": "wallet 2: ML-DSA key locks the passkey out",
+      "ok": true,
+      "expected": "succeeds",
+      "txHash": "afef26b903debf6fdffa7462caf8560f4302e093b4d2c3226b66e7b067e03754",
+      "succeeded": true,
+      "contractErrors": [],
+      "instructions": 4016824,
+      "txSizeBytes": 5980,
+      "feeChargedStroops": 353888
+    },
+    {
+      "name": "wallet 2: passkey pays 10 XLM, signed before the lock",
+      "ok": true,
+      "expected": "refused with 4206",
+      "txHash": "960b73f76a55e0296488cb06d89655f7245686766e9441867468c60b37c82a23",
+      "succeeded": false,
+      "contractErrors": [
+        4206
+      ],
+      "instructions": 6779575,
+      "txSizeBytes": 2256,
+      "feeChargedStroops": 13867
+    },
+    {
+      "name": "wallet 2: ML-DSA key pays 500 XLM",
+      "ok": true,
+      "expected": "succeeds",
+      "txHash": "9fb0b6fad5bffeea19a1ec161f008e4c939b8a5b5c960d7e7073deb52b64a8d4",
+      "succeeded": true,
+      "contractErrors": [],
+      "instructions": 4724289,
+      "txSizeBytes": 6640,
+      "feeChargedStroops": 23104
+    }
+  ]
+}
