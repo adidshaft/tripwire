@@ -73,29 +73,29 @@ impl Setup {
 }
 
 #[test]
-fn claim_pays_the_bounty_and_trips() {
+fn claim_trips_and_pay_out_pays_the_claimant() {
     let s = setup(BOUNTY);
     let claimant = Address::generate(&s.env);
     s.assert_untouched();
 
     let signature = sign(&s, &s.key, &s.canary.address, &claimant);
     s.canary.claim(&claimant, &signature);
-    let events = s.env.events().all();
     let tripped = CanaryTripped {
         claimant: claimant.clone(),
     };
+    assert_eq!(
+        s.env.events().all().events(),
+        [tripped.to_xdr(&s.env, &s.canary.address)]
+    );
+    assert_eq!(s.canary.claimant(), Some(claimant.clone()));
+
+    assert_eq!(s.canary.pay_out(), BOUNTY);
     let paid = BountyPaid {
         claimant: claimant.clone(),
         amount: BOUNTY,
     };
-    for event in [
-        tripped.to_xdr(&s.env, &s.canary.address),
-        paid.to_xdr(&s.env, &s.canary.address),
-    ] {
-        assert!(events.events().contains(&event));
-    }
-    assert_eq!(s.canary.claimant(), Some(claimant.clone()));
-
+    let paid = paid.to_xdr(&s.env, &s.canary.address);
+    assert!(s.env.events().all().events().contains(&paid));
     assert!(s.canary.is_tripped());
     assert_eq!(s.balance(&claimant), BOUNTY);
     assert_eq!(s.canary.bounty(), 0);
@@ -107,6 +107,7 @@ fn second_claim_fails_even_after_a_refill() {
     let claimant = Address::generate(&s.env);
     let signature = sign(&s, &s.key, &s.canary.address, &claimant);
     s.canary.claim(&claimant, &signature);
+    s.canary.pay_out();
     StellarAssetClient::new(&s.env, &s.token)
         .mock_all_auths()
         .mint(&s.canary.address, &5);
@@ -161,7 +162,47 @@ fn trips_even_if_the_claimant_cannot_be_paid() {
     let signature = sign(&s, &s.key, &s.canary.address, &claimant);
     s.canary.claim(&claimant, &signature);
     assert!(s.canary.is_tripped());
+    assert!(s.canary.try_pay_out().is_err());
     assert_eq!(s.canary.bounty(), BOUNTY);
+}
+
+/// A token that turns hostile after the canary is set up.
+#[contract]
+struct HostileToken;
+
+#[contractimpl]
+impl HostileToken {
+    pub fn balance(env: Env, _id: Address) -> i128 {
+        if env.storage().instance().has(&0) {
+            loop {
+                env.crypto().sha256(&Bytes::new(&env));
+            }
+        }
+        BOUNTY
+    }
+
+    pub fn turn(env: Env) {
+        env.storage().instance().set(&0, &true);
+    }
+}
+
+#[test]
+fn trips_even_if_the_token_burns_the_whole_budget() {
+    let env = Env::default();
+    let token = env.register(HostileToken, ());
+    let key = SigningKey::from_slice(&[7; 32]).unwrap();
+    let canary = deploy(&env, &token, &key, 0);
+    HostileTokenClient::new(&env, &token).turn();
+    let s = Setup {
+        env,
+        token,
+        key,
+        canary,
+    };
+    let claimant = Address::generate(&s.env);
+    let signature = sign(&s, &s.key, &s.canary.address, &claimant);
+    s.canary.claim(&claimant, &signature);
+    assert!(s.canary.is_tripped());
 }
 
 #[test]

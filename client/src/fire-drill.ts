@@ -4,9 +4,9 @@
  *   npm run fire-drill [-- --save]
  *
  * Wallet 1: a normal passkey wallet gets armed. The passkey pays within its
- * daily limit and fails above it. Someone "breaks" secp256r1 (here: uses the published drill key) and claims the
- * drill canary. The passkey is dead, even for a payment signed before the trip,
- * and the ML-DSA key moves the funds to safety.
+ * daily limit and fails above it. The drill canary is claimed with its published
+ * key, which stands in for a forged signature. The passkey is dead, even for a
+ * payment signed before the trip, and the ML-DSA key moves the funds to safety.
  *
  * Wallet 2: the same, but the owner locks it with the ML-DSA key instead.
  *
@@ -15,7 +15,6 @@
  * `--save` records the run in deployments/fire-drill.json.
  */
 import { writeFileSync } from "node:fs";
-import { p256 } from "@noble/curves/nist.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { utf8ToBytes } from "@noble/hashes/utils.js";
 import { Contract, nativeToScVal } from "@stellar/stellar-sdk";
@@ -175,6 +174,7 @@ async function canaryDrill() {
     bytes(signP256(claimMessage, DRILL_KEY)),
   );
   report("drill canary: claimed with its published key, standing in for a forged signature", await sendOk(hunter, claim));
+  report("drill canary: bounty paid out", await sendOk(hunter, new Contract(canary).call("pay_out")));
   report(
     "wallet 1: passkey pays 10 XLM, signed before the trip",
     await send(payer, heldPayment, heldResources),

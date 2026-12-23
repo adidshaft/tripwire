@@ -81,13 +81,13 @@ impl Canary {
         Self::bounty(env);
     }
 
-    /// Trips the canary for good and pays the whole bounty to `claimant`.
+    /// Trips the canary for good. `pay_out` then sends the bounty to `claimant`.
     ///
     /// `signature` is `r || s` with low `s`, over `claim_hash(claimant)`. It
     /// names the claimant, so anyone may submit it but nobody can redirect it.
     ///
-    /// The trip counts even if the payment fails, or whoever controls the token
-    /// or the claimant's account could hold it back. `pay_out` tries again.
+    /// This never calls the token. If it did, a frozen balance, a claimant who
+    /// cannot be paid or a misbehaving token could stop the trip.
     pub fn claim(env: Env, claimant: Address, signature: BytesN<64>) -> Result<(), CanaryError> {
         if Self::is_tripped(env.clone()) {
             return Err(CanaryError::AlreadyTripped);
@@ -99,23 +99,12 @@ impl Canary {
             .secp256r1_verify(&Self::public_key(env.clone()), &digest, &signature);
 
         env.storage().instance().set(&DataKey::Claimant, &claimant);
-        CanaryTripped {
-            claimant: claimant.clone(),
-        }
-        .publish(&env);
-
-        let token = TokenClient::new(&env, &Self::token(env.clone()));
-        let canary = env.current_contract_address();
-        if let Ok(Ok(amount)) = token.try_balance(&canary) {
-            if amount > 0 && matches!(token.try_transfer(&canary, &claimant, &amount), Ok(Ok(()))) {
-                BountyPaid { claimant, amount }.publish(&env);
-            }
-        }
+        CanaryTripped { claimant }.publish(&env);
         Ok(())
     }
 
-    /// Sends what the canary holds to the address that tripped it. Anyone can
-    /// call this, to retry a payment that failed or forward a late top-up.
+    /// Sends all the canary holds to the address that tripped it. Anyone can
+    /// call this, as often as they like. Returns the amount.
     pub fn pay_out(env: Env) -> Result<i128, CanaryError> {
         let claimant = Self::claimant(env.clone()).ok_or(CanaryError::NotTripped)?;
         let amount = Self::bounty(env.clone());
