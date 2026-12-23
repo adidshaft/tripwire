@@ -15,7 +15,27 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 
-export const server = new rpc.Server("https://soroban-testnet.stellar.org");
+/**
+ * Testnet RPC that retries when a request gets no answer. Safe for sending too:
+ * the network ignores a second copy of the same signed transaction.
+ */
+export const server = new Proxy(new rpc.Server("https://soroban-testnet.stellar.org"), {
+  get(target, property) {
+    const value = Reflect.get(target, property);
+    if (typeof value !== "function") return value;
+    return async (...args: unknown[]) => {
+      for (let attempt = 1; ; attempt++) {
+        try {
+          return await value.apply(target, args);
+        } catch (error: any) {
+          const unanswered = error?.isAxiosError && (!error.response || error.response.status >= 429);
+          if (!unanswered || attempt === 5) throw error;
+          await new Promise((resolve) => setTimeout(resolve, 1_000 * attempt));
+        }
+      }
+    };
+  },
+});
 export const networkPassphrase = Networks.TESTNET;
 export const networkId = hash(Buffer.from(networkPassphrase));
 export const nativeToken = Asset.native().contractId(networkPassphrase);
@@ -96,7 +116,7 @@ export async function send(payer: Keypair, operation: xdr.Operation, resources?:
   }
   tx.sign(payer);
   const sent = await server.sendTransaction(tx);
-  if (sent.status !== "PENDING") {
+  if (sent.status !== "PENDING" && sent.status !== "DUPLICATE") {
     throw new Error(`transaction not accepted: ${sent.status} ${JSON.stringify(sent.errorResult?.toJson?.())}`);
   }
   const response = await server.pollTransaction(sent.hash, { attempts: 60 });
