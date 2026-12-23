@@ -7,6 +7,10 @@
     "node": ">=22.12.0"
   },
   "scripts": {
+    "fire-drill": "tsx src/fire-drill.ts",
+    "arm": "tsx src/arm.ts",
+    "canary-key": "tsx src/canary-key.ts",
+    "check-canary": "tsx src/canary-key.ts --check",
     "spike": "tsx src/spike.ts",
     "vectors": "tsx src/vectors.ts",
     "typecheck": "tsc --noEmit"

@@ -4,5 +4,21 @@
     "wasmHash": "3b677bc8efb1baaede2d82ae0a248bb961cae9a7c68e7501a709b2577eac9fee",
     "uploadTx": "c67a79a3aa7974402af39f52fe5f3514566ef5a536c61e49b169d927a9e804dd",
     "deployTx": "f35f916cf7190b53a7b3d2483036ae0355a507c8a3e87daf4200820490950da5"
+  },
+  "openzeppelin": {
+    "accountWasmHash": "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
+    "webauthnVerifier": "CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F"
+  },
+  "mldsa_verifier": {
+    "contractId": "CBV5HF6XYU6VDDGKCPUZMM4QJ25BUWEA6CRJFYUBDERCZZTQDMJ3QQK7",
+    "wasmHash": "a01df5d902cbc4bd7560ed2a1704c6d195b3b842f790904e9dd6f0502f0b76f8"
+  },
+  "tripwire_policy": {
+    "contractId": "CA47PTAO536K3ODHVLWDBMVCK2WFYVWJZ5B4GXT2CXXSNTHAMR4MNJPJ",
+    "wasmHash": "72b14fc8b22a17c0e5dacdca5cf817cd52853a52b3f96dd4ff68d483ae176838"
+  },
+  "canary": {
+    "contractId": "CDQLNH5SWBO6DFESX3ZBMPJZPAYMB5MRHQV63XQIFLIXTH7EJEUH2CY6",
+    "wasmHash": "ace9ca807b1a0439f06a5c5fb1bbff764c55437cfe54987caaf93e9a4f4b8185"
   }
 }
