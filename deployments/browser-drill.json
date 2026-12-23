@@ -1,0 +1,138 @@
+{
+  "ranAt": "2026-12-23T11:05:01.390Z",
+  "passkey": "Chrome virtual authenticator",
+  "canary": [
+    {
+      "name": "Drill canary deployed",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/73dff08a4d183369b57cb767f4128e45dce0ea68d560ef4f0aac1283d31b5347"
+    },
+    {
+      "name": "Wallet created with your passkey",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/9548ff2f8c879ad3b23d78d83746cbce52016c03f76bbea511fae8c52a5a7e6d"
+    },
+    {
+      "name": "1,000 test XLM paid in",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/1d52fe676ac2e6030978d3397ee51d74300774518418cf8b2bca82c08fa93d43"
+    },
+    {
+      "name": "Cold key added as owner",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/8eb88b14613e21a36980367721a46a60e4e67bce0863ddfa0c8d69716627472e"
+    },
+    {
+      "name": "Passkey given a 100 XLM daily limit",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/2c3ba2f1d9d3cbff814d5ce23ebd8a6debc42ecfa740ee3c2e2e06b9bd41a3a0"
+    },
+    {
+      "name": "Passkey's full access removed, signed by the cold key",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/7c50d15ca8763b10571c29a68cb0d0d4b0458afc9357a09905195f3b954a2bdf"
+    },
+    {
+      "name": "Passkey paid 60 XLM",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/63f627e77bda51cedaa4c4ad85762723dffa3109340dceaf87c5bd31524c5b76"
+    },
+    {
+      "name": "Passkey tried to remove its own limit",
+      "outcome": "Refused on-chain: the passkey's rule does not cover this (error 3002)",
+      "tx": "https://stellar.expert/explorer/testnet/tx/079633dbeba3246121ac44fe77493bbb028e2231d93ce03158fdc99239a41644"
+    },
+    {
+      "name": "Passkey tried 60 XLM more",
+      "outcome": "Refused on-chain: over the daily limit (error 4208)",
+      "tx": "https://stellar.expert/explorer/testnet/tx/a4c3c13fb53cdae69755f32394b359fc8660e55f6c7a13d948ef6769e77c05e7"
+    },
+    {
+      "name": "Drill canary claimed",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/9738f7b9521b274239825604b102897d764d975c58cbac250b19eacb8ac92bf6"
+    },
+    {
+      "name": "Passkey tried 10 XLM",
+      "outcome": "Refused on-chain: canary tripped (error 4205)",
+      "tx": "https://stellar.expert/explorer/testnet/tx/5256daabd67ebc28d7af45c3eb7095f19add78c19789494979d5f524fc16dbec"
+    },
+    {
+      "name": "New wallet made, owned by the cold key alone",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/50fc20de06a8a91f7befba125951c1b036703f024fbf8b8d186eef8c1df1cf7a"
+    },
+    {
+      "name": "Cold key moved 940 XLM to the new wallet",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/7df15cc8ce77fff24785811dea14ed84bd36d3c0c10415fb4e274ce15db575e4"
+    }
+  ],
+  "lock": [
+    {
+      "name": "Wallet created with your passkey",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/34fbe8f400b27f97544ccde91fa9574b4a7e33da20085e35d1117756839d9a96"
+    },
+    {
+      "name": "Drill canary deployed",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/f43528402dd7b8d755810394476ed662b5de405e7f4b4f192c56a7eabd05330d"
+    },
+    {
+      "name": "1,000 test XLM paid in",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/32e01b6b9843f9def03a4c802befd3d6e05641e6a2b9f09476ec5af2b8936dde"
+    },
+    {
+      "name": "Cold key added as owner",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/67d6ff6b9174abc4997a7de3e6547df8dba396b678d6c28c11c69f44b15b7e48"
+    },
+    {
+      "name": "Passkey given a 100 XLM daily limit",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/c3c3eea655216e25f768efc7ead5a3148ae0c25d02fe98c81833d56958445092"
+    },
+    {
+      "name": "Passkey's full access removed, signed by the cold key",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/6bc570da53d129ee1f2c43a2292d18bd77e5dcc55d8f8a5a14e414b731cf2fa1"
+    },
+    {
+      "name": "Passkey paid 60 XLM",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/a19eff9d516bc2f519d896a4a91f9ebc9fc39b06863ef76d32d8902f8cae1b44"
+    },
+    {
+      "name": "Passkey tried to remove its own limit",
+      "outcome": "Refused on-chain: the passkey's rule does not cover this (error 3002)",
+      "tx": "https://stellar.expert/explorer/testnet/tx/48ac519c8c04a7c236df82e2c4b8028987f7ab1f0d8a668738f65a80f422e558"
+    },
+    {
+      "name": "Passkey tried 60 XLM more",
+      "outcome": "Refused on-chain: over the daily limit (error 4208)",
+      "tx": "https://stellar.expert/explorer/testnet/tx/2f4afc526327fdc79f7b2d675211c8e87c25d11ae237402afa508c960336d1ec"
+    },
+    {
+      "name": "Cold key locked the passkey out",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/c552e64954e0c5dfbce70da41f03ad8d710b4f14158e72ec0ee7532a05cd15dd"
+    },
+    {
+      "name": "Passkey tried 10 XLM",
+      "outcome": "Refused on-chain: locked by the cold key (error 4206)",
+      "tx": "https://stellar.expert/explorer/testnet/tx/cef82e51e03ffe05c7270d527ece55d2b50203b909642fc1675ac99ba2cda02d"
+    },
+    {
+      "name": "New wallet made, owned by the cold key alone",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/6a08b24c5e5d6fb75997804a6ee2389f079a356c9764ec17eb9a9142f3762494"
+    },
+    {
+      "name": "Cold key moved 940 XLM to the new wallet",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/43951cf3f3d8584ab8b34aa89eb39b020a7b1e95751b14650505777acb53c76f"
+    }
+  ]
+}
