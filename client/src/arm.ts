@@ -71,16 +71,21 @@ export async function arm(p: ArmParams): Promise<Armed> {
   const count = await read(p.account, "get_context_rules_count");
   if (count !== expected) throw new Error(`expected a wallet with ${expected} rule(s), found ${count}`);
 
-  const steps: Armed["steps"] = [];
-  const admin = async (name: string, signer: AccountSigner, rule: number, fn: string, args: xdr.ScVal[]) => {
+  const steps: ArmStep[] = [];
+  const admin = async (
+    name: string,
+    signer: AccountSigner,
+    rule: number,
+    fn: string,
+    args: xdr.ScVal[],
+    done: (returned: any) => void,
+  ) => {
     const operation = await signedCall({ account: p.account, signer, rule, contract: p.account, fn, args });
     const receipt = await sendOk(p.payer, operation);
+    done(receipt.returnValue);
     steps.push({ name, receipt });
     p.onStep?.({ name, receipt });
-    return receipt.returnValue as { id: number };
   };
-  const addRule = async (name: string, args: xdr.ScVal[]) =>
-    (await admin(name, p.passkey, ORIGINAL_RULE, "add_context_rule", args)).id;
   const rule = (scope: xdr.ScVal[], name: string, signer: AccountSigner, policies: xdr.ScMapEntry[]) => [
     vec(scope),
     nativeToScVal(name),
@@ -89,31 +94,36 @@ export async function arm(p: ArmParams): Promise<Armed> {
     xdr.ScVal.scvMap(policies),
   ];
 
-  progress.rootRule ??= await addRule(
-    "add ML-DSA root rule",
-    rule([symbol("Default")], "ml-dsa root", p.mlDsa, []),
-  );
-  progress.dailyRule ??= await addRule(
-    "add passkey daily rule",
-    rule([symbol("CallContract"), address(p.token)], "passkey daily", p.passkey, [
-      new xdr.ScMapEntry({
-        key: address(deployments.tripwire_policy.contractId),
-        val: struct({
-          canary: address(p.canary),
-          daily_limit: nativeToScVal(p.dailyLimit, { type: "i128" }),
-          lock_key: bytes(p.mlDsa.keyData),
-          lock_verifier: address(p.mlDsa.verifier),
-        }),
+  if (progress.rootRule === undefined) {
+    const args = rule([symbol("Default")], "ml-dsa root", p.mlDsa, []);
+    await admin("add ML-DSA root rule", p.passkey, ORIGINAL_RULE, "add_context_rule", args, ({ id }) => {
+      progress.rootRule = id;
+    });
+  }
+  if (progress.dailyRule === undefined) {
+    const policy = new xdr.ScMapEntry({
+      key: address(deployments.tripwire_policy.contractId),
+      val: struct({
+        canary: address(p.canary),
+        daily_limit: nativeToScVal(p.dailyLimit, { type: "i128" }),
+        lock_key: bytes(p.mlDsa.keyData),
+        lock_verifier: address(p.mlDsa.verifier),
       }),
-    ]),
-  );
-  // Signed by the ML-DSA key, so a key that does not work cannot lock us out.
+    });
+    const args = rule([symbol("CallContract"), address(p.token)], "passkey daily", p.passkey, [policy]);
+    await admin("add passkey daily rule", p.passkey, ORIGINAL_RULE, "add_context_rule", args, ({ id }) => {
+      progress.dailyRule = id;
+    });
+  }
   if (!progress.originalRemoved) {
-    await admin("remove original passkey rule", p.mlDsa, progress.rootRule, "remove_context_rule", [u32(ORIGINAL_RULE)]);
-    progress.originalRemoved = true;
+    // Signed by the ML-DSA key, so a key that does not work cannot lock us out.
+    const args = [u32(ORIGINAL_RULE)];
+    await admin("remove original passkey rule", p.mlDsa, progress.rootRule!, "remove_context_rule", args, () => {
+      progress.originalRemoved = true;
+    });
   }
 
-  const armed = { rootRule: progress.rootRule, dailyRule: progress.dailyRule, steps };
+  const armed = { rootRule: progress.rootRule!, dailyRule: progress.dailyRule!, steps };
   await assertArmed(p, armed);
   return armed;
 }

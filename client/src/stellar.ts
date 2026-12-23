@@ -18,11 +18,13 @@ import deployments from "../../deployments/testnet.json" with { type: "json" };
 
 export { deployments };
 
+export const rpcUrl = "https://soroban-testnet.stellar.org";
+
 /**
  * Testnet RPC that retries when a request gets no answer. Safe for sending too:
  * the network ignores a second copy of the same signed transaction.
  */
-export const server = new Proxy(new rpc.Server("https://soroban-testnet.stellar.org"), {
+export const server = new Proxy(new rpc.Server(rpcUrl), {
   get(target, property) {
     const value = Reflect.get(target, property);
     if (typeof value !== "function") return value;

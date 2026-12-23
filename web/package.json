@@ -1,0 +1,35 @@
+{
+  "name": "tripwire-web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "vite --open",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "e2e": "vite build && tsx e2e/drill.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/overpass": "5.3.1",
+    "@noble/curves": "2.5.2",
+    "@noble/hashes": "2.5.1",
+    "@noble/post-quantum": "0.8.1",
+    "@simplewebauthn/browser": "13.3.0",
+    "@stellar/stellar-sdk": "17.4.0",
+    "buffer": "6.0.3",
+    "preact": "11.3.0",
+    "smart-account-kit": "0.11.1"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "2.10.6",
+    "@types/node": "26.6.12",
+    "playwright-core": "1.66.1",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2",
+    "vite": "8.4.5"
+  }
+}

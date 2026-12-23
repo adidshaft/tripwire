@@ -7,7 +7,7 @@ import { concatBytes, randomBytes } from "@noble/hashes/utils.js";
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import { Address, Contract, Operation, buildAuthorizationEntryPreimage, xdr } from "@stellar/stellar-sdk";
 import { signMlDsa } from "./keys.js";
-import { address, bytes, networkId, networkPassphrase, server, struct, symbol, u32, vec } from "./stellar.js";
+import { type Resources, address, bytes, networkId, networkPassphrase, server, struct, symbol, u32, vec } from "./stellar.js";
 
 /** A key registered in the account, and how it signs the account's digest. */
 export interface AccountSigner {
@@ -46,6 +46,22 @@ export interface AccountCall {
 }
 
 export const randomNonce = () => new DataView(randomBytes(8).buffer).getBigInt64(0);
+
+/**
+ * The resources of an earlier call, for a new one with another nonce. A call that
+ * must fail cannot be simulated, so it goes on-chain with borrowed resources.
+ */
+export function withNonce(resources: Resources, nonce: bigint): Resources {
+  const copy = xdr.SorobanTransactionData.fromXdr(resources.toXdr());
+  const { readWrite } = copy.resources.footprint;
+  readWrite.forEach((entry, i) => {
+    if (entry.type !== "contractData" || entry.contractData.key.type !== "scvLedgerKeyNonce") return;
+    const { contract, durability } = entry.contractData;
+    const key = xdr.ScVal.scvLedgerKeyNonce(new xdr.ScNonceKey({ nonce }));
+    readWrite[i] = xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({ contract, key, durability }));
+  });
+  return copy;
+}
 
 /** Builds the operation for `call`, authorized by the smart account. */
 export async function signedCall(call: AccountCall): Promise<xdr.Operation> {
