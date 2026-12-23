@@ -10,6 +10,8 @@ import { address as addressArg, deployments, u32 } from "./stellar.js";
 
 /** Rule IDs count up for good. A wallet with more than this many was not made by hand. */
 const MAX_RULES = 200;
+/** The CLI wants an account to simulate from. This is the zero key, which nobody can sign for. */
+const ANY_ACCOUNT = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 const SECONDS_PER_LEDGER = 5.5; // roughly
 
 interface RawRule {
@@ -136,7 +138,7 @@ async function scanSmartAccount(chain: ChainReader, base: Base, nextId: unknown)
 
   const facts: Fact[] = [
     { text: "It runs OpenZeppelin's smart account code, recognised by its hash.", href: base.explorer },
-    ...rules.map(({ id, name, covers, forger }) => ({ text: `Rule ${id} (“${name}”) covers ${covers}. ${forger}`, href: base.explorer })),
+    ...rules.map(({ id, name, covers, forger }) => ({ text: `Rule ${id} (“${name}”) covers ${covers}. ${forger}` })),
     ...judged.flatMap(({ facts }) => facts),
   ];
   if (expired.length) {
@@ -159,6 +161,11 @@ async function scanSmartAccount(chain: ChainReader, base: Base, nextId: unknown)
     tripwire: tripwires[0],
     holdings,
     notes,
+    readRule: [
+      `stellar contract invoke --rpc-url ${chain.config.rpc[0]}`,
+      `--network-passphrase "${chain.config.passphrase}" --source-account ${ANY_ACCOUNT}`,
+      `--send=no --id ${base.address} -- get_context_rule --context_rule_id ${rules[0]?.id ?? 0}`,
+    ].join(" \\\n  "),
   };
 }
 
@@ -435,7 +442,7 @@ async function judgeTripwire(
     tripwire: {
       mode: shut ? (locked ? "Locked by hand" : "Quantum-only, canary tripped") : tripped ? "Refusing, but not for certain" : "Armed",
       dailyLimit: limit,
-      leftToday: shut ? "Nothing, the passkey is shut out" : amountOf(left > 0n ? left : 0n, token),
+      leftToday: shut ? "Nothing, the key is shut out" : amountOf(left > 0n ? left : 0n, token),
       canary: state.canary,
       canaryKind: kind,
       tripped,

@@ -27,7 +27,7 @@ function coldKeyZone(session: Session, wallet?: WalletState): [Lamp, string] {
   return ["off", session.keyId ? "Made, not in the wallet yet" : "Not made yet"];
 }
 
-function Zone({ name, lamp, children }: { name: string; lamp: Lamp; children: preact.ComponentChildren }) {
+export function Zone({ name, lamp, children }: { name: string; lamp: Lamp; children: preact.ComponentChildren }) {
   return (
     <div class="zone">
       <span class={`lamp ${lamp}`} aria-hidden="true" />

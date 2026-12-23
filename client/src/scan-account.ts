@@ -65,12 +65,12 @@ export async function scanAccount(chain: ChainReader, address: string): Promise<
   }
   const [{ holdings, notes }, issued] = await Promise.all([
     holdingsOf(chain, account.balances),
-    chain.horizon(`assets?asset_issuer=${address}&limit=3`),
+    chain.horizon(`assets?asset_issuer=${address}&limit=200`),
   ]);
-  const codes = (issued?._embedded.records ?? []).map((asset: { asset_code: string }) => asset.asset_code);
+  const codes: string[] = issued?._embedded.records.filter(exists).map(({ asset_code }: any) => asset_code) ?? [];
   if (codes.length) {
     facts.push({
-      text: `It issues ${codes.join(", ")}${codes.length === 3 ? " and maybe more" : ""}. Whoever controls it can create more of that, so more is at stake than its own balance.`,
+      text: `It issues ${codes.slice(0, 3).join(", ")}${codes.length > 3 ? ` and ${codes.length - 3} more` : ""}. Whoever controls it can create more of that, so more is at stake than its own balance.`,
       href: `${horizon}/assets?asset_issuer=${address}`,
     });
   }
@@ -112,6 +112,10 @@ export async function scanAccount(chain: ChainReader, address: string): Promise<
       "The Ed25519 keys are not enough on their own to pay out or change the keys. A hash lock or a transaction approved in advance has to come first. This is a weak kind of safety: it is gone once the hash lock's secret is used.",
   };
 }
+
+/** Anyone can open a trustline to an asset that was never issued, so only count what somebody holds. */
+const exists = ({ balances, claimable_balances_amount, liquidity_pools_amount, contracts_amount }: any) =>
+  [...Object.values(balances), claimable_balances_amount, liquidity_pools_amount, contracts_amount].some((n) => Number(n) > 0);
 
 async function holdingsOf(chain: ChainReader, balances: any[]): Promise<{ holdings: Holding[]; notes: string[] }> {
   const price = await dollarPrice(chain);

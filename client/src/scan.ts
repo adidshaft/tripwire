@@ -80,6 +80,8 @@ export interface Report {
   /** What the result leaves out. */
   notes: string[];
   explorer: string;
+  /** A Stellar CLI command that reads a smart account's rule, since explorers do not show them. */
+  readRule?: string;
 }
 
 export type Parsed = { address: string } | { problem: string; secret?: boolean };

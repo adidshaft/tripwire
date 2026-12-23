@@ -1,36 +1,37 @@
+import { useEffect, useState } from "preact/hooks";
+import { DrillPage } from "./DrillPage.js";
 import { ExternalLink } from "./ExternalLink.js";
-import { Limits } from "./Limits.js";
-import { Panel, StatusStrip } from "./Panel.js";
-import { RealCanary } from "./RealCanary.js";
-import { Steps } from "./Steps.js";
-import { useDrill } from "./useDrill.js";
+import { ScanPage } from "./ScanPage.js";
+import { useRoute } from "./route.js";
+
+const TITLES = { drill: "Tripwire fire drill", scan: "Tripwire: check a Stellar address" };
 
 export function App() {
-  const drill = useDrill();
+  const route = useRoute();
+  // Once opened, the drill stays mounted: a cold key that is not saved yet lives in it.
+  const [drillOpened, setDrillOpened] = useState(route.view === "drill");
+  useEffect(() => {
+    document.title = TITLES[route.view];
+    if (route.view === "drill") setDrillOpened(true);
+  }, [route.view]);
+  const current = (view: typeof route.view) => (route.view === view ? "page" : undefined);
   return (
     <>
-      <header class="intro">
-        <p class="brand">
-          Tripwire <span>on Stellar testnet, no real money</span>
-        </p>
-        <h1>Fire drill for the day passkeys break</h1>
-        <p>
-          Passkeys sign with elliptic curves, and a big enough quantum computer could forge those signatures. A
-          Tripwire wallet watches a bounty that only a forger could take. If someone takes it, the passkey stops
-          working at once and a post-quantum key gets your money out.
-        </p>
-        <p>
-          Do it here with a real wallet and your own passkey. It takes about three minutes, your device asks for the
-          passkey six times, and you need no account, extension or funds.
-        </p>
-      </header>
-      <main class="drill">
-        <StatusStrip wallet={drill.wallet} />
-        <Steps drill={drill} />
-        <Panel drill={drill} />
-      </main>
-      <RealCanary />
-      <Limits />
+      <nav class="top" aria-label="Pages">
+        <strong>Tripwire</strong>
+        <a href="#scan" aria-current={current("scan")}>
+          Check an address
+        </a>
+        <a href="#drill" aria-current={current("drill")}>
+          Fire drill
+        </a>
+      </nav>
+      {route.view === "scan" && <ScanPage network={route.network} address={route.address} />}
+      {(drillOpened || route.view === "drill") && (
+        <div hidden={route.view !== "drill"}>
+          <DrillPage />
+        </div>
+      )}
       <footer class="foot">
         <ExternalLink href="https://github.com/adidshaft/tripwire">Code, contracts and tests on GitHub</ExternalLink>
       </footer>
