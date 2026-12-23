@@ -1,0 +1,836 @@
+2026-12-23T18:41:59Z  
+2026-12-23T18:41:59Z  === system
+2026-12-23T18:41:59Z  $ uname -sm
+2026-12-23T18:41:59Z  Darwin arm64
+2026-12-23T18:41:59Z  === exit 0 after 0s
+2026-12-23T18:41:59Z  
+2026-12-23T18:41:59Z  === node
+2026-12-23T18:41:59Z  $ node --version
+2026-12-23T18:41:59Z  v26.15.1
+2026-12-23T18:41:59Z  === exit 0 after 0s
+2026-12-23T18:41:59Z  
+2026-12-23T18:41:59Z  === npm
+2026-12-23T18:41:59Z  $ npm --version
+2026-12-23T18:41:59Z  11.21.3
+2026-12-23T18:41:59Z  === exit 0 after 0s
+2026-12-23T18:41:59Z  
+2026-12-23T18:41:59Z  === stellar cli
+2026-12-23T18:41:59Z  $ stellar --version
+2026-12-23T18:41:59Z  stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)
+2026-12-23T18:41:59Z  stellar-xdr 30.0.0 (3c2aa43d2ab54d429ae44aa5143d805bf5dba7e2)
+2026-12-23T18:41:59Z  xdr (4f524bbac80c781c06e4fb5fc93a2d0d331d6705)
+2026-12-23T18:41:59Z  === exit 0 after 0s
+2026-12-23T18:41:59Z  
+2026-12-23T18:41:59Z  === chrome
+2026-12-23T18:41:59Z  $ chrome
+2026-12-23T18:41:59Z  Google Chrome 160.0.8195.45 
+2026-12-23T18:41:59Z  === exit 0 after 0s
+2026-12-23T18:41:59Z  
+2026-12-23T18:41:59Z  === fresh clone
+2026-12-23T18:41:59Z  $ git clone https://github.com/adidshaft/tripwire tripwire
+2026-12-23T18:41:59Z  Cloning into 'tripwire'...
+2026-12-23T18:42:00Z  === exit 0 after 1s
+2026-12-23T18:42:00Z  
+2026-12-23T18:42:00Z  === commit
+2026-12-23T18:42:00Z  $ git log -1 --format=%H%n%cI%n%s
+2026-12-23T18:42:00Z  864bcfab04e5400b029c2f4013f2f94781933e41
+2026-12-23T18:42:00Z  2026-12-24T00:11:56+05:30
+2026-12-23T18:42:00Z  scripts to compare the build with testnet and to run it all from a fresh clone
+2026-12-23T18:42:00Z  === exit 0 after 0s
+2026-12-23T18:42:00Z  
+2026-12-23T18:42:00Z  === rust, pinned by the repo
+2026-12-23T18:42:00Z  $ rustc --version
+2026-12-23T18:42:00Z  rustc 1.94.0 (4a4ef493e 2026-03-02)
+2026-12-23T18:42:00Z  === exit 0 after 0s
+2026-12-23T18:42:00Z  
+2026-12-23T18:42:00Z  === contract tests
+2026-12-23T18:42:00Z  $ cargo test
+2026-12-23T18:42:00Z     Compiling proc-macro2 v1.0.107
+2026-12-23T18:42:00Z     Compiling unicode-ident v1.0.27
+2026-12-23T18:42:00Z     Compiling quote v1.0.47
+2026-12-23T18:42:00Z     Compiling libc v0.2.192
+2026-12-23T18:42:00Z     Compiling version_check v0.9.5
+2026-12-23T18:42:00Z     Compiling cfg-if v1.0.5
+2026-12-23T18:42:00Z     Compiling typenum v1.20.1
+2026-12-23T18:42:00Z     Compiling serde_core v1.0.230
+2026-12-23T18:42:00Z     Compiling serde v1.0.230
+2026-12-23T18:42:00Z     Compiling zmij v1.0.23
+2026-12-23T18:42:00Z     Compiling serde_json v1.0.157
+2026-12-23T18:42:00Z     Compiling itoa v1.0.19
+2026-12-23T18:42:00Z     Compiling memchr v2.8.4
+2026-12-23T18:42:00Z     Compiling subtle v2.6.1
+2026-12-23T18:42:01Z     Compiling autocfg v1.5.2
+2026-12-23T18:42:01Z     Compiling const-oid v0.9.6
+2026-12-23T18:42:01Z     Compiling ident_case v1.0.1
+2026-12-23T18:42:01Z     Compiling strsim v0.11.1
+2026-12-23T18:42:01Z     Compiling semver v1.0.28
+2026-12-23T18:42:01Z     Compiling heapless v0.9.4
+2026-12-23T18:42:01Z     Compiling generic-array v0.14.9
+2026-12-23T18:42:01Z     Compiling num-traits v0.2.19
+2026-12-23T18:42:01Z     Compiling byteorder v1.5.1
+2026-12-23T18:42:01Z     Compiling hash32 v0.3.1
+2026-12-23T18:42:01Z     Compiling schemars v0.8.22
+2026-12-23T18:42:01Z     Compiling stable_deref_trait v1.2.1
+2026-12-23T18:42:01Z     Compiling zerocopy v0.8.66
+2026-12-23T18:42:01Z     Compiling dyn-clone v1.0.20
+2026-12-23T18:42:01Z     Compiling data-encoding v2.11.1
+2026-12-23T18:42:01Z     Compiling paste v1.0.15
+2026-12-23T18:42:01Z     Compiling cmov v0.5.4
+2026-12-23T18:42:01Z     Compiling base64ct v1.8.3
+2026-12-23T18:42:01Z     Compiling rustc_version v0.4.1
+2026-12-23T18:42:01Z     Compiling ethnum v1.5.3
+2026-12-23T18:42:01Z     Compiling ctutils v0.4.9
+2026-12-23T18:42:01Z     Compiling pem-rfc7468 v0.7.0
+2026-12-23T18:42:01Z     Compiling escape-bytes v0.1.1
+2026-12-23T18:42:01Z     Compiling hybrid-array v0.4.16
+2026-12-23T18:42:01Z     Compiling getrandom v0.4.4
+2026-12-23T18:42:01Z     Compiling syn v2.0.119
+2026-12-23T18:42:01Z     Compiling syn v3.0.10
+2026-12-23T18:42:01Z     Compiling crypto-common v0.1.6
+2026-12-23T18:42:01Z     Compiling block-buffer v0.10.4
+2026-12-23T18:42:01Z     Compiling equivalent v1.0.3
+2026-12-23T18:42:01Z     Compiling num-integer v0.1.47
+2026-12-23T18:42:01Z     Compiling hashbrown v0.17.2
+2026-12-23T18:42:01Z     Compiling digest v0.10.7
+2026-12-23T18:42:01Z     Compiling rand_core v0.10.1
+2026-12-23T18:42:01Z     Compiling getrandom v0.2.17
+2026-12-23T18:42:01Z     Compiling cpufeatures v0.2.17
+2026-12-23T18:42:01Z     Compiling num-bigint v0.4.8
+2026-12-23T18:42:01Z     Compiling sha2 v0.10.9
+2026-12-23T18:42:02Z     Compiling rand_core v0.6.4
+2026-12-23T18:42:02Z     Compiling ahash v0.8.17
+2026-12-23T18:42:02Z     Compiling base16ct v0.2.0
+2026-12-23T18:42:02Z     Compiling ff v0.13.1
+2026-12-23T18:42:02Z     Compiling either v1.19.0
+2026-12-23T18:42:02Z     Compiling indexmap v2.15.0
+2026-12-23T18:42:02Z     Compiling arrayvec v0.7.9
+2026-12-23T18:42:02Z     Compiling group v0.13.0
+2026-12-23T18:42:02Z     Compiling itertools v0.13.0
+2026-12-23T18:42:02Z     Compiling crypto-common v0.2.2
+2026-12-23T18:42:02Z     Compiling block-buffer v0.12.3
+2026-12-23T18:42:02Z     Compiling thiserror v1.0.69
+2026-12-23T18:42:02Z     Compiling cpufeatures v0.3.2
+2026-12-23T18:42:02Z     Compiling base64 v0.22.1
+2026-12-23T18:42:02Z     Compiling wasmparser v0.116.1
+2026-12-23T18:42:02Z     Compiling libm v0.2.16
+2026-12-23T18:42:02Z     Compiling once_cell v1.21.4
+2026-12-23T18:42:02Z     Compiling allocator-api2 v0.2.22
+2026-12-23T18:42:02Z     Compiling digest v0.11.3
+2026-12-23T18:42:02Z     Compiling const-oid v0.10.3
+2026-12-23T18:42:02Z     Compiling hashbrown v0.15.5
+2026-12-23T18:42:02Z     Compiling curve25519-dalek v4.1.3
+2026-12-23T18:42:02Z     Compiling indexmap-nostd v0.4.0
+2026-12-23T18:42:02Z     Compiling static_assertions v1.1.0
+2026-12-23T18:42:02Z     Compiling downcast-rs v1.2.1
+2026-12-23T18:42:02Z     Compiling wasmparser-nostd v0.100.2
+2026-12-23T18:42:02Z     Compiling curve25519-dalek v5.1.0
+2026-12-23T18:42:02Z     Compiling fnv v1.0.7
+2026-12-23T18:42:02Z     Compiling keccak v0.2.4
+2026-12-23T18:42:02Z     Compiling smallvec v1.16.7
+2026-12-23T18:42:02Z     Compiling sponge-cursor v0.1.0
+2026-12-23T18:42:03Z     Compiling wasmi_arena v0.4.1
+2026-12-23T18:42:03Z     Compiling prettyplease v0.2.37
+2026-12-23T18:42:03Z     Compiling spin v0.9.9
+2026-12-23T18:42:03Z     Compiling shake v0.1.0
+2026-12-23T18:42:03Z     Compiling signature v3.0.0
+2026-12-23T18:42:03Z     Compiling module-lattice v0.2.7
+2026-12-23T18:42:03Z     Compiling darling_core v0.24.1
+2026-12-23T18:42:03Z     Compiling darling_core v0.20.11
+2026-12-23T18:42:03Z     Compiling keccak v0.1.6
+2026-12-23T18:42:03Z     Compiling soroban-env-host v30.0.1
+2026-12-23T18:42:03Z     Compiling hex-literal v0.4.1
+2026-12-23T18:42:03Z     Compiling dtor-proc-macro v0.0.6
+2026-12-23T18:42:03Z     Compiling macro-string v0.1.4
+2026-12-23T18:42:03Z     Compiling ppv-lite86 v0.2.21
+2026-12-23T18:42:03Z     Compiling wasmi_core v0.13.0
+2026-12-23T18:42:03Z     Compiling rand_chacha v0.3.1
+2026-12-23T18:42:03Z     Compiling dtor v0.1.1
+2026-12-23T18:42:03Z     Compiling rand v0.8.8
+2026-12-23T18:42:03Z     Compiling heck v0.5.0
+2026-12-23T18:42:03Z     Compiling ctor-proc-macro v0.0.6
+2026-12-23T18:42:03Z     Compiling soroban-spec v30.1.0
+2026-12-23T18:42:03Z     Compiling ryu v1.0.23
+2026-12-23T18:42:03Z     Compiling integration v0.1.0 (/private/var/folders/l9/3shhw7rn0nq9g4f07h5rs50m0000gn/T/tmp.FB9GnpYHKJ/tripwire/integration)
+2026-12-23T18:42:03Z     Compiling serde_derive v1.0.230
+2026-12-23T18:42:03Z     Compiling enum-ordinalize-derive v4.4.2
+2026-12-23T18:42:03Z     Compiling ark-std v0.5.0
+2026-12-23T18:42:03Z     Compiling ctor v0.5.0
+2026-12-23T18:42:03Z     Compiling zeroize_derive v1.5.0
+2026-12-23T18:42:03Z     Compiling cfg_eval v0.1.2
+2026-12-23T18:42:04Z     Compiling ark-serialize-derive v0.5.0
+2026-12-23T18:42:04Z     Compiling ark-ff-asm v0.5.0
+2026-12-23T18:42:04Z     Compiling ark-ff-macros v0.5.0
+2026-12-23T18:42:04Z     Compiling thiserror-impl v1.0.69
+2026-12-23T18:42:04Z     Compiling num-derive v0.4.2
+2026-12-23T18:42:04Z     Compiling derive_arbitrary v1.3.2
+2026-12-23T18:42:04Z     Compiling enum-ordinalize v4.4.2
+2026-12-23T18:42:04Z     Compiling soroban-wasmi v29.0.0
+2026-12-23T18:42:04Z     Compiling darling_macro v0.20.11
+2026-12-23T18:42:04Z     Compiling darling_macro v0.24.1
+2026-12-23T18:42:04Z     Compiling soroban-builtin-sdk-macros v30.0.1
+2026-12-23T18:42:04Z     Compiling visibility v0.1.1
+2026-12-23T18:42:04Z     Compiling zeroize v1.9.2
+2026-12-23T18:42:04Z     Compiling darling v0.20.11
+2026-12-23T18:42:04Z     Compiling bytes-lit v0.0.6
+2026-12-23T18:42:04Z     Compiling educe v0.6.0
+2026-12-23T18:42:04Z     Compiling darling v0.24.1
+2026-12-23T18:42:04Z     Compiling arbitrary v1.3.2
+2026-12-23T18:42:04Z     Compiling serde_with_macros v3.25.0
+2026-12-23T18:42:04Z     Compiling der v0.7.10
+2026-12-23T18:42:04Z     Compiling der v0.8.3
+2026-12-23T18:42:05Z     Compiling crypto-bigint v0.5.5
+2026-12-23T18:42:05Z     Compiling signature v2.2.0
+2026-12-23T18:42:05Z     Compiling ark-serialize v0.5.0
+2026-12-23T18:42:05Z     Compiling hmac v0.12.1
+2026-12-23T18:42:05Z     Compiling sha3 v0.10.9
+2026-12-23T18:42:05Z     Compiling spki v0.7.3
+2026-12-23T18:42:05Z     Compiling rfc6979 v0.4.0
+2026-12-23T18:42:05Z     Compiling ed25519 v2.2.3
+2026-12-23T18:42:05Z     Compiling spki v0.8.1
+2026-12-23T18:42:05Z     Compiling pkcs8 v0.10.2
+2026-12-23T18:42:05Z     Compiling pkcs8 v0.11.0
+2026-12-23T18:42:05Z     Compiling sec1 v0.7.3
+2026-12-23T18:42:05Z     Compiling ml-dsa v0.1.3
+2026-12-23T18:42:05Z     Compiling crate-git-revision v0.0.9
+2026-12-23T18:42:05Z     Compiling hex v0.4.3
+2026-12-23T18:42:05Z     Compiling serde-json-core v0.6.0
+2026-12-23T18:42:05Z     Compiling ed25519-dalek v2.2.0
+2026-12-23T18:42:05Z     Compiling elliptic-curve v0.13.8
+2026-12-23T18:42:05Z     Compiling stellar-strkey v1.0.0
+2026-12-23T18:42:05Z     Compiling stellar-xdr v30.0.0
+2026-12-23T18:42:05Z     Compiling soroban-env-common v30.0.1
+2026-12-23T18:42:05Z     Compiling soroban-sdk v30.0.0
+2026-12-23T18:42:05Z     Compiling ark-ff v0.5.0
+2026-12-23T18:42:05Z     Compiling ecdsa v0.16.9
+2026-12-23T18:42:05Z     Compiling primeorder v0.13.6
+2026-12-23T18:42:05Z     Compiling serde_with v3.25.0
+2026-12-23T18:42:05Z     Compiling k256 v0.13.4
+2026-12-23T18:42:05Z     Compiling p256 v0.13.2
+2026-12-23T18:42:08Z     Compiling ark-poly v0.5.0
+2026-12-23T18:42:08Z     Compiling ark-ec v0.5.0
+2026-12-23T18:42:08Z     Compiling ark-bls12-381 v0.5.0
+2026-12-23T18:42:08Z     Compiling ark-bn254 v0.5.0
+2026-12-23T18:42:12Z     Compiling soroban-meta v30.1.0
+2026-12-23T18:42:13Z     Compiling soroban-spec-rust v30.1.0
+2026-12-23T18:42:13Z     Compiling soroban-env-macros v30.0.1
+2026-12-23T18:42:14Z     Compiling soroban-sdk-macros v30.1.0
+2026-12-23T18:42:21Z     Compiling soroban-ledger-snapshot v30.1.0
+2026-12-23T18:42:24Z     Compiling stellar-accounts v0.8.0 (https://github.com/OpenZeppelin/stellar-contracts?rev=239b89c85c515e72a8c9f9c29d59a48381e583f3#239b89c8)
+2026-12-23T18:42:24Z     Compiling canary v0.1.0 (/private/var/folders/l9/3shhw7rn0nq9g4f07h5rs50m0000gn/T/tmp.FB9GnpYHKJ/tripwire/contracts/canary)
+2026-12-23T18:42:24Z     Compiling mldsa_spike v0.0.0 (/private/var/folders/l9/3shhw7rn0nq9g4f07h5rs50m0000gn/T/tmp.FB9GnpYHKJ/tripwire/contracts/mldsa_spike)
+2026-12-23T18:42:25Z     Compiling mldsa_verifier v0.1.0 (/private/var/folders/l9/3shhw7rn0nq9g4f07h5rs50m0000gn/T/tmp.FB9GnpYHKJ/tripwire/contracts/mldsa_verifier)
+2026-12-23T18:42:25Z     Compiling tripwire_policy v0.1.0 (/private/var/folders/l9/3shhw7rn0nq9g4f07h5rs50m0000gn/T/tmp.FB9GnpYHKJ/tripwire/contracts/tripwire_policy)
+2026-12-23T18:42:27Z      Finished `test` profile [unoptimized + debuginfo] target(s) in 26.78s
+2026-12-23T18:42:27Z       Running unittests src/lib.rs (target/debug/deps/canary-998759d2c15bbf1c)
+2026-12-23T18:42:28Z  
+2026-12-23T18:42:28Z  running 15 tests
+2026-12-23T18:42:28Z  test test::constructor_refuses_something_that_is_not_a_token - should panic ... ok
+2026-12-23T18:42:28Z  test test::trips_even_if_the_token_burns_the_whole_budget ... ok
+2026-12-23T18:42:28Z  test test::claim_hash_is_what_gets_signed ... ok
+2026-12-23T18:42:28Z  test test::pay_out_needs_a_trip ... ok
+2026-12-23T18:42:28Z  test test::reads_extend_the_ttl ... ok
+2026-12-23T18:42:28Z  test test::empty_canary_still_trips ... ok
+2026-12-23T18:42:28Z  test test::trip_survives_archival ... ok
+2026-12-23T18:42:28Z  test test::claim_for_another_network_fails ... ok
+2026-12-23T18:42:28Z  test test::forged_claim_fails ... ok
+2026-12-23T18:42:28Z  test test::front_run_with_another_claimant_fails ... ok
+2026-12-23T18:42:28Z  test test::trips_even_if_the_claimant_cannot_be_paid ... ok
+2026-12-23T18:42:28Z  test test::claim_trips_and_pay_out_pays_the_claimant ... ok
+2026-12-23T18:42:28Z  test test::claim_for_another_canary_fails ... ok
+2026-12-23T18:42:28Z  test test::second_claim_fails_even_after_a_refill ... ok
+2026-12-23T18:42:28Z  test test::trips_even_if_the_issuer_freezes_the_bounty ... ok
+2026-12-23T18:42:28Z  
+2026-12-23T18:42:28Z  test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+2026-12-23T18:42:28Z  
+2026-12-23T18:42:28Z       Running unittests src/lib.rs (target/debug/deps/integration-38fd0e2c19e170b6)
+2026-12-23T18:42:28Z  
+2026-12-23T18:42:28Z  running 0 tests
+2026-12-23T18:42:28Z  
+2026-12-23T18:42:28Z  test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-23T18:42:28Z  
+2026-12-23T18:42:28Z       Running tests/attacks.rs (target/debug/deps/attacks-1edae6c873584313)
+2026-12-23T18:42:29Z  
+2026-12-23T18:42:29Z  running 14 tests
+2026-12-23T18:42:31Z  test passkey_is_root_until_the_last_arming_step ... ok
+2026-12-23T18:42:31Z  test wrong_mldsa_key_is_refused ... ok
+2026-12-23T18:42:31Z  test passkey_limit_is_a_rolling_day ... ok
+2026-12-23T18:42:31Z  test policy_refuses_unsafe_rules ... ok
+2026-12-23T18:42:31Z  test reinstalling_the_policy_does_not_unlock ... ok
+2026-12-23T18:42:31Z  test passkey_cannot_split_a_payment_inside_one_authorization ... ok
+2026-12-23T18:42:31Z  test passkey_cannot_use_odd_amounts ... ok
+2026-12-23T18:42:31Z  test passkey_can_only_transfer ... ok
+2026-12-23T18:42:31Z  test passkey_spends_up_to_the_limit_and_no_further ... ok
+2026-12-23T18:42:31Z  test canary_trip_stops_the_passkey_for_good ... ok
+2026-12-23T18:42:31Z  test manual_lock_stops_the_passkey_for_good ... ok
+2026-12-23T18:42:31Z  test works_beside_the_openzeppelin_spending_limit ... ok
+2026-12-23T18:42:31Z  test passkey_cannot_disarm ... ok
+2026-12-23T18:42:31Z  test archival_does_not_bring_the_passkey_back ... ok
+2026-12-23T18:42:31Z  
+2026-12-23T18:42:31Z  test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.64s
+2026-12-23T18:42:31Z  
+2026-12-23T18:42:31Z       Running tests/on_chain.rs (target/debug/deps/on_chain-7126b1732a2f0eff)
+2026-12-23T18:42:32Z  
+2026-12-23T18:42:32Z  running 7 tests
+2026-12-23T18:42:33Z  test known_limit_removing_only_the_policy_frees_the_passkey ... ok
+2026-12-23T18:42:33Z  test approve_cannot_hide_below_a_payment ... ok
+2026-12-23T18:42:33Z  test known_limit_allowance_from_before_arming_survives ... ok
+2026-12-23T18:42:33Z  test attacker_contract_cannot_call_the_policy_for_the_account ... ok
+2026-12-23T18:42:33Z  test lock_signed_takes_only_the_right_signature ... ok
+2026-12-23T18:42:33Z  test passkey_can_block_lock_but_not_lock_signed ... ok
+2026-12-23T18:42:33Z  test reverted_payments_do_not_stretch_the_limit ... ok
+2026-12-23T18:42:33Z  
+2026-12-23T18:42:33Z  test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.56s
+2026-12-23T18:42:33Z  
+2026-12-23T18:42:33Z       Running unittests src/lib.rs (target/debug/deps/mldsa_spike-68d1c49a2d64851e)
+2026-12-23T18:42:34Z  
+2026-12-23T18:42:34Z  running 6 tests
+2026-12-23T18:42:34Z  test test::rejects_wrong_public_key ... ok
+2026-12-23T18:42:34Z  test test::rejects_tampered_message ... ok
+2026-12-23T18:42:34Z  test test::accepts_both_schemes_in_one_call ... ok
+2026-12-23T18:42:34Z  test test::accepts_hedged_and_deterministic_signatures ... ok
+2026-12-23T18:42:34Z  test test::rejects_other_fips_204_variants ... ok
+2026-12-23T18:42:34Z  test test::rejects_tampered_signature ... ok
+2026-12-23T18:42:34Z  
+2026-12-23T18:42:34Z  test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+2026-12-23T18:42:34Z  
+2026-12-23T18:42:34Z       Running unittests src/lib.rs (target/debug/deps/mldsa_verifier-e4d09379854eb582)
+2026-12-23T18:42:34Z  
+2026-12-23T18:42:34Z  running 3 tests
+2026-12-23T18:42:34Z  test test::accepts_a_valid_signature ... ok
+2026-12-23T18:42:34Z  test test::refuses_a_key_that_does_not_match_the_registered_hash ... ok
+2026-12-23T18:42:34Z  test test::refuses_tampering_and_wrong_lengths ... ok
+2026-12-23T18:42:34Z  
+2026-12-23T18:42:34Z  test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+2026-12-23T18:42:34Z  
+2026-12-23T18:42:34Z       Running unittests src/lib.rs (target/debug/deps/tripwire_policy-0b014dd8ad02c939)
+2026-12-23T18:42:35Z  
+2026-12-23T18:42:35Z  running 0 tests
+2026-12-23T18:42:35Z  
+2026-12-23T18:42:35Z  test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-23T18:42:35Z  
+2026-12-23T18:42:35Z     Doc-tests integration
+2026-12-23T18:42:35Z  
+2026-12-23T18:42:35Z  running 0 tests
+2026-12-23T18:42:35Z  
+2026-12-23T18:42:35Z  test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-23T18:42:35Z  
+2026-12-23T18:42:35Z  === exit 0 after 35s
+2026-12-23T18:42:35Z  
+2026-12-23T18:42:35Z  === contract build against the live contracts
+2026-12-23T18:42:35Z  $ scripts/check-build.sh
+2026-12-23T18:42:35Z  ℹ️  CARGO_BUILD_RUSTFLAGS=--remap-path-prefix=~/.cargo/registry/src= SOROBAN_SDK_BUILD_SYSTEM_SUPPORTS_SPEC_SHAKING_V2=1 STELLAR_CLI_VERSION=30.0.1 cargo rustc --manifest-path=contracts/canary/Cargo.toml --crate-type=cdylib --target=wasm32v1-none --release
+2026-12-23T18:42:35Z     Compiling proc-macro2 v1.0.107
+2026-12-23T18:42:35Z     Compiling quote v1.0.47
+2026-12-23T18:42:35Z     Compiling unicode-ident v1.0.27
+2026-12-23T18:42:35Z     Compiling serde_core v1.0.230
+2026-12-23T18:42:35Z     Compiling zmij v1.0.23
+2026-12-23T18:42:35Z     Compiling serde v1.0.230
+2026-12-23T18:42:35Z     Compiling serde_json v1.0.157
+2026-12-23T18:42:35Z     Compiling itoa v1.0.19
+2026-12-23T18:42:35Z     Compiling memchr v2.8.4
+2026-12-23T18:42:35Z     Compiling strsim v0.11.1
+2026-12-23T18:42:35Z     Compiling ident_case v1.0.1
+2026-12-23T18:42:35Z     Compiling version_check v0.9.5
+2026-12-23T18:42:35Z     Compiling heapless v0.9.4
+2026-12-23T18:42:35Z     Compiling typenum v1.20.1
+2026-12-23T18:42:35Z     Compiling libc v0.2.192
+2026-12-23T18:42:35Z     Compiling autocfg v1.5.2
+2026-12-23T18:42:35Z     Compiling byteorder v1.5.1
+2026-12-23T18:42:35Z     Compiling generic-array v0.14.9
+2026-12-23T18:42:35Z     Compiling schemars v0.8.22
+2026-12-23T18:42:35Z     Compiling hash32 v0.3.1
+2026-12-23T18:42:35Z     Compiling dyn-clone v1.0.20
+2026-12-23T18:42:35Z     Compiling stable_deref_trait v1.2.1
+2026-12-23T18:42:35Z     Compiling cfg-if v1.0.5
+2026-12-23T18:42:35Z     Compiling data-encoding v2.11.1
+2026-12-23T18:42:36Z     Compiling ethnum v1.5.3
+2026-12-23T18:42:36Z     Compiling escape-bytes v0.1.1
+2026-12-23T18:42:36Z     Compiling semver v1.0.28
+2026-12-23T18:42:36Z     Compiling num-traits v0.2.19
+2026-12-23T18:42:36Z     Compiling equivalent v1.0.3
+2026-12-23T18:42:36Z     Compiling thiserror v1.0.69
+2026-12-23T18:42:36Z     Compiling either v1.19.0
+2026-12-23T18:42:36Z     Compiling hashbrown v0.17.2
+2026-12-23T18:42:36Z     Compiling prettyplease v0.2.37
+2026-12-23T18:42:36Z     Compiling itertools v0.13.0
+2026-12-23T18:42:36Z     Compiling fnv v1.0.7
+2026-12-23T18:42:36Z     Compiling indexmap v2.15.0
+2026-12-23T18:42:36Z     Compiling base64 v0.22.1
+2026-12-23T18:42:36Z     Compiling rustc_version v0.4.1
+2026-12-23T18:42:36Z     Compiling static_assertions v1.1.0
+2026-12-23T18:42:36Z     Compiling syn v3.0.10
+2026-12-23T18:42:36Z     Compiling syn v2.0.119
+2026-12-23T18:42:36Z     Compiling heck v0.5.0
+2026-12-23T18:42:36Z     Compiling block-buffer v0.10.4
+2026-12-23T18:42:36Z     Compiling crypto-common v0.1.6
+2026-12-23T18:42:36Z     Compiling cpufeatures v0.2.17
+2026-12-23T18:42:36Z     Compiling digest v0.10.7
+2026-12-23T18:42:36Z     Compiling soroban-spec v30.1.0
+2026-12-23T18:42:36Z     Compiling sha2 v0.10.9
+2026-12-23T18:42:36Z     Compiling wasmparser v0.116.1
+2026-12-23T18:42:36Z     Compiling num-integer v0.1.47
+2026-12-23T18:42:36Z     Compiling num-bigint v0.4.8
+2026-12-23T18:42:37Z     Compiling darling_core v0.24.1
+2026-12-23T18:42:37Z     Compiling darling_core v0.20.11
+2026-12-23T18:42:37Z     Compiling macro-string v0.1.4
+2026-12-23T18:42:37Z     Compiling serde_derive v1.0.230
+2026-12-23T18:42:37Z     Compiling zeroize_derive v1.5.0
+2026-12-23T18:42:37Z     Compiling cfg_eval v0.1.2
+2026-12-23T18:42:37Z     Compiling thiserror-impl v1.0.69
+2026-12-23T18:42:37Z     Compiling num-derive v0.4.2
+2026-12-23T18:42:37Z     Compiling bytes-lit v0.0.6
+2026-12-23T18:42:37Z     Compiling visibility v0.1.1
+2026-12-23T18:42:37Z     Compiling zeroize v1.9.2
+2026-12-23T18:42:38Z     Compiling darling_macro v0.20.11
+2026-12-23T18:42:38Z     Compiling darling_macro v0.24.1
+2026-12-23T18:42:38Z     Compiling darling v0.20.11
+2026-12-23T18:42:38Z     Compiling darling v0.24.1
+2026-12-23T18:42:38Z     Compiling serde_with_macros v3.25.0
+2026-12-23T18:42:39Z     Compiling crate-git-revision v0.0.9
+2026-12-23T18:42:39Z     Compiling hex v0.4.3
+2026-12-23T18:42:39Z     Compiling stellar-strkey v1.0.0
+2026-12-23T18:42:39Z     Compiling stellar-xdr v30.0.0
+2026-12-23T18:42:39Z     Compiling soroban-env-common v30.0.1
+2026-12-23T18:42:39Z     Compiling soroban-sdk v30.0.0
+2026-12-23T18:42:39Z     Compiling serde_with v3.25.0
+2026-12-23T18:42:46Z     Compiling soroban-meta v30.1.0
+2026-12-23T18:42:46Z     Compiling soroban-spec-rust v30.1.0
+2026-12-23T18:42:46Z     Compiling soroban-env-macros v30.0.1
+2026-12-23T18:42:48Z     Compiling soroban-env-guest v30.0.1
+2026-12-23T18:42:48Z     Compiling soroban-sdk-macros v30.1.0
+2026-12-23T18:42:50Z     Compiling canary v0.1.0 (/private/var/folders/l9/3shhw7rn0nq9g4f07h5rs50m0000gn/T/tmp.FB9GnpYHKJ/tripwire/contracts/canary)
+2026-12-23T18:42:51Z      Finished `release` profile [optimized] target(s) in 15.70s
+2026-12-23T18:42:51Z  ℹ️  Build Summary:
+2026-12-23T18:42:51Z      Wasm File: target/wasm32v1-none/release/canary.wasm (4513 bytes optimized (original size was 5345 bytes))
+2026-12-23T18:42:51Z      Wasm Hash: dc7865edb0d0b3539fd8cd5dce89f9dd939e3d4b0d8e6a86f3754bfd18a811bc
+2026-12-23T18:42:51Z      Wasm Size: 4513 bytes optimized (original size was 5345 bytes)
+2026-12-23T18:42:51Z      Exported Functions: 10 found
+2026-12-23T18:42:51Z        • __constructor
+2026-12-23T18:42:51Z        • bounty
+2026-12-23T18:42:51Z        • claim
+2026-12-23T18:42:51Z        • claim_hash
+2026-12-23T18:42:51Z        • claimant
+2026-12-23T18:42:51Z        • is_tripped
+2026-12-23T18:42:51Z        • label
+2026-12-23T18:42:51Z        • pay_out
+2026-12-23T18:42:51Z        • public_key
+2026-12-23T18:42:51Z        • token
+2026-12-23T18:42:51Z  ✅ Build Complete
+2026-12-23T18:42:51Z  
+2026-12-23T18:42:51Z  ℹ️  CARGO_BUILD_RUSTFLAGS=--remap-path-prefix=~/.cargo/registry/src= SOROBAN_SDK_BUILD_SYSTEM_SUPPORTS_SPEC_SHAKING_V2=1 STELLAR_CLI_VERSION=30.0.1 cargo rustc --manifest-path=contracts/mldsa_spike/Cargo.toml --crate-type=cdylib --target=wasm32v1-none --release
+2026-12-23T18:42:51Z     Compiling mldsa_spike v0.0.0 (/private/var/folders/l9/3shhw7rn0nq9g4f07h5rs50m0000gn/T/tmp.FB9GnpYHKJ/tripwire/contracts/mldsa_spike)
+2026-12-23T18:42:51Z      Finished `release` profile [optimized] target(s) in 0.20s
+2026-12-23T18:42:51Z  ℹ️  Build Summary:
+2026-12-23T18:42:51Z      Wasm File: target/wasm32v1-none/release/mldsa_spike.wasm (1710 bytes optimized (original size was 1974 bytes))
+2026-12-23T18:42:51Z      Wasm Hash: 3b677bc8efb1baaede2d82ae0a248bb961cae9a7c68e7501a709b2577eac9fee
+2026-12-23T18:42:51Z      Wasm Size: 1710 bytes optimized (original size was 1974 bytes)
+2026-12-23T18:42:51Z      Exported Functions: 3 found
+2026-12-23T18:42:51Z        • verify
+2026-12-23T18:42:51Z        • verify_both
+2026-12-23T18:42:51Z        • verify_p256
+2026-12-23T18:42:51Z  ✅ Build Complete
+2026-12-23T18:42:51Z  
+2026-12-23T18:42:51Z  ℹ️  CARGO_BUILD_RUSTFLAGS=--remap-path-prefix=~/.cargo/registry/src= SOROBAN_SDK_BUILD_SYSTEM_SUPPORTS_SPEC_SHAKING_V2=1 STELLAR_CLI_VERSION=30.0.1 cargo rustc --manifest-path=contracts/mldsa_verifier/Cargo.toml --crate-type=cdylib --target=wasm32v1-none --release
+2026-12-23T18:42:51Z     Compiling serde_core v1.0.230
+2026-12-23T18:42:51Z     Compiling escape-bytes v0.1.1
+2026-12-23T18:42:51Z     Compiling byteorder v1.5.1
+2026-12-23T18:42:51Z     Compiling zeroize v1.9.2
+2026-12-23T18:42:51Z     Compiling num-traits v0.2.19
+2026-12-23T18:42:51Z     Compiling static_assertions v1.1.0
+2026-12-23T18:42:51Z     Compiling stable_deref_trait v1.2.1
+2026-12-23T18:42:51Z     Compiling ethnum v1.5.3
+2026-12-23T18:42:51Z     Compiling serde v1.0.230
+2026-12-23T18:42:51Z     Compiling data-encoding v2.11.1
+2026-12-23T18:42:51Z     Compiling ryu v1.0.23
+2026-12-23T18:42:51Z     Compiling soroban-spec v30.1.0
+2026-12-23T18:42:51Z     Compiling stellar-xdr v30.0.0
+2026-12-23T18:42:51Z     Compiling hash32 v0.3.1
+2026-12-23T18:42:51Z     Compiling heapless v0.9.4
+2026-12-23T18:42:52Z     Compiling stellar-strkey v1.0.0
+2026-12-23T18:42:52Z     Compiling serde-json-core v0.6.0
+2026-12-23T18:42:54Z     Compiling soroban-env-common v30.0.1
+2026-12-23T18:42:54Z     Compiling soroban-env-guest v30.0.1
+2026-12-23T18:42:54Z     Compiling soroban-sdk v30.0.0
+2026-12-23T18:42:55Z     Compiling stellar-accounts v0.8.0 (https://github.com/OpenZeppelin/stellar-contracts?rev=239b89c85c515e72a8c9f9c29d59a48381e583f3#239b89c8)
+2026-12-23T18:42:57Z     Compiling mldsa_verifier v0.1.0 (/private/var/folders/l9/3shhw7rn0nq9g4f07h5rs50m0000gn/T/tmp.FB9GnpYHKJ/tripwire/contracts/mldsa_verifier)
+2026-12-23T18:42:58Z      Finished `release` profile [optimized] target(s) in 6.45s
+2026-12-23T18:42:58Z  ℹ️  Build Summary:
+2026-12-23T18:42:58Z      Wasm File: target/wasm32v1-none/release/mldsa_verifier.wasm (1346 bytes optimized (original size was 1515 bytes))
+2026-12-23T18:42:58Z      Wasm Hash: a01df5d902cbc4bd7560ed2a1704c6d195b3b842f790904e9dd6f0502f0b76f8
+2026-12-23T18:42:58Z      Wasm Size: 1346 bytes optimized (original size was 1515 bytes)
+2026-12-23T18:42:58Z      Exported Functions: 3 found
+2026-12-23T18:42:58Z        • batch_canonicalize_key
+2026-12-23T18:42:58Z        • canonicalize_key
+2026-12-23T18:42:58Z        • verify
+2026-12-23T18:42:58Z  ✅ Build Complete
+2026-12-23T18:42:58Z  
+2026-12-23T18:42:58Z  ℹ️  CARGO_BUILD_RUSTFLAGS=--remap-path-prefix=~/.cargo/registry/src= SOROBAN_SDK_BUILD_SYSTEM_SUPPORTS_SPEC_SHAKING_V2=1 STELLAR_CLI_VERSION=30.0.1 cargo rustc --manifest-path=contracts/tripwire_policy/Cargo.toml --crate-type=cdylib --target=wasm32v1-none --release
+2026-12-23T18:42:58Z     Compiling tripwire_policy v0.1.0 (/private/var/folders/l9/3shhw7rn0nq9g4f07h5rs50m0000gn/T/tmp.FB9GnpYHKJ/tripwire/contracts/tripwire_policy)
+2026-12-23T18:42:58Z      Finished `release` profile [optimized] target(s) in 0.47s
+2026-12-23T18:42:58Z  ℹ️  Build Summary:
+2026-12-23T18:42:58Z      Wasm File: target/wasm32v1-none/release/tripwire_policy.wasm (15442 bytes optimized (original size was 16846 bytes))
+2026-12-23T18:42:58Z      Wasm Hash: efd7243c3a16179d428d8023428aa48722979220112161bb0c108736c7a07c9f
+2026-12-23T18:42:58Z      Wasm Size: 15442 bytes optimized (original size was 16846 bytes)
+2026-12-23T18:42:58Z      Exported Functions: 8 found
+2026-12-23T18:42:58Z        • enforce
+2026-12-23T18:42:58Z        • get_state
+2026-12-23T18:42:58Z        • install
+2026-12-23T18:42:58Z        • is_quantum_only
+2026-12-23T18:42:58Z        • lock
+2026-12-23T18:42:58Z        • lock_hash
+2026-12-23T18:42:58Z        • lock_signed
+2026-12-23T18:42:58Z        • uninstall
+2026-12-23T18:42:58Z  ✅ Build Complete
+2026-12-23T18:42:58Z  
+2026-12-23T18:42:59Z  ok   canary CDJLCQAPNOAG7N7M33JWQOL5XXPD65MICTBGHDZHFXGHKNF2KLJYPIIJ
+2026-12-23T18:42:59Z       built    dc7865edb0d0b3539fd8cd5dce89f9dd939e3d4b0d8e6a86f3754bfd18a811bc
+2026-12-23T18:42:59Z       live     dc7865edb0d0b3539fd8cd5dce89f9dd939e3d4b0d8e6a86f3754bfd18a811bc
+2026-12-23T18:42:59Z       recorded dc7865edb0d0b3539fd8cd5dce89f9dd939e3d4b0d8e6a86f3754bfd18a811bc
+2026-12-23T18:43:00Z  ok   tripwire_policy CDSXJYU52BVZFFNIQ5ZZ2T6YQOIXJARKQL2P5HAFEU4Y3OHRT6WYCUG3
+2026-12-23T18:43:00Z       built    efd7243c3a16179d428d8023428aa48722979220112161bb0c108736c7a07c9f
+2026-12-23T18:43:00Z       live     efd7243c3a16179d428d8023428aa48722979220112161bb0c108736c7a07c9f
+2026-12-23T18:43:00Z       recorded efd7243c3a16179d428d8023428aa48722979220112161bb0c108736c7a07c9f
+2026-12-23T18:43:01Z  ok   mldsa_verifier CCXNC5A6GV7PXXAQUDTDHPTOFBOMUS2LAR2LNMLVUHINWNYB3KVOTGM2
+2026-12-23T18:43:01Z       built    a01df5d902cbc4bd7560ed2a1704c6d195b3b842f790904e9dd6f0502f0b76f8
+2026-12-23T18:43:01Z       live     a01df5d902cbc4bd7560ed2a1704c6d195b3b842f790904e9dd6f0502f0b76f8
+2026-12-23T18:43:01Z       recorded a01df5d902cbc4bd7560ed2a1704c6d195b3b842f790904e9dd6f0502f0b76f8
+2026-12-23T18:43:02Z  ok   mldsa_spike CAN3QGWMSM63RSOXEU43Y4WMFQMIQNAWUT3CIHCCZF2SGBY2LBSQZIJN
+2026-12-23T18:43:02Z       built    3b677bc8efb1baaede2d82ae0a248bb961cae9a7c68e7501a709b2577eac9fee
+2026-12-23T18:43:02Z       live     3b677bc8efb1baaede2d82ae0a248bb961cae9a7c68e7501a709b2577eac9fee
+2026-12-23T18:43:02Z       recorded 3b677bc8efb1baaede2d82ae0a248bb961cae9a7c68e7501a709b2577eac9fee
+2026-12-23T18:43:02Z  === exit 0 after 27s
+2026-12-23T18:43:02Z  
+2026-12-23T18:43:02Z  === install client
+2026-12-23T18:43:02Z  $ npm ci
+2026-12-23T18:43:04Z  
+2026-12-23T18:43:04Z  added 51 packages, and audited 52 packages in 1s
+2026-12-23T18:43:04Z  
+2026-12-23T18:43:04Z  13 packages are looking for funding
+2026-12-23T18:43:04Z    run `npm fund` for details
+2026-12-23T18:43:04Z  
+2026-12-23T18:43:04Z  2 high severity vulnerabilities
+2026-12-23T18:43:04Z  
+2026-12-23T18:43:04Z  To address all issues (including breaking changes), run:
+2026-12-23T18:43:04Z    npm audit fix --force
+2026-12-23T18:43:04Z  
+2026-12-23T18:43:04Z  Run `npm audit` for details.
+2026-12-23T18:43:04Z  npm warn install-scripts 2 packages have install scripts not yet covered by allowScripts:
+2026-12-23T18:43:04Z  npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+2026-12-23T18:43:04Z  npm warn install-scripts   fsevents@2.3.3 (install: (install scripts present))
+2026-12-23T18:43:04Z  npm warn install-scripts
+2026-12-23T18:43:04Z  npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+2026-12-23T18:43:04Z  === exit 0 after 2s
+2026-12-23T18:43:04Z  
+2026-12-23T18:43:04Z  === typecheck client
+2026-12-23T18:43:04Z  $ npm run typecheck
+2026-12-23T18:43:04Z  
+2026-12-23T18:43:04Z  > tripwire-client@0.0.0 typecheck
+2026-12-23T18:43:04Z  > tsc --noEmit
+2026-12-23T18:43:04Z  
+2026-12-23T18:43:04Z  === exit 0 after 0s
+2026-12-23T18:43:04Z  
+2026-12-23T18:43:04Z  === canary key check
+2026-12-23T18:43:04Z  $ npm run check-canary
+2026-12-23T18:43:04Z  
+2026-12-23T18:43:04Z  > tripwire-client@0.0.0 check-canary
+2026-12-23T18:43:04Z  > tsx src/canary-key-cli.ts --check
+2026-12-23T18:43:04Z  
+2026-12-23T18:43:06Z  {
+2026-12-23T18:43:06Z    contractId: 'CDJLCQAPNOAG7N7M33JWQOL5XXPD65MICTBGHDZHFXGHKNF2KLJYPIIJ',
+2026-12-23T18:43:06Z    label: 'real canary, nobody has the key',
+2026-12-23T18:43:06Z    tripped: false,
+2026-12-23T18:43:06Z    bountyXlm: 1000,
+2026-12-23T18:43:06Z    'public key matches the phrase': true,
+2026-12-23T18:43:06Z    'bounty is native XLM': true,
+2026-12-23T18:43:06Z    'wasm hash matches deployments/testnet.json': true
+2026-12-23T18:43:06Z  }
+2026-12-23T18:43:06Z  === exit 0 after 2s
+2026-12-23T18:43:06Z  
+2026-12-23T18:43:06Z  === terminal fire drill
+2026-12-23T18:43:06Z  $ npm run fire-drill
+2026-12-23T18:43:06Z  
+2026-12-23T18:43:06Z  > tripwire-client@0.0.0 fire-drill
+2026-12-23T18:43:06Z  > tsx src/fire-drill.ts
+2026-12-23T18:43:06Z  
+2026-12-23T18:43:06Z  two wallets run side by side, about a minute
+2026-12-23T18:43:06Z  
+2026-12-23T18:43:14Z  ok   drill canary: deployed: succeeded
+2026-12-23T18:43:14Z       https://stellar.expert/explorer/testnet/tx/638eb427a3ae5a349e43cfe4a7294a7005e87f7729e938a212f2565c2872d2e9
+2026-12-23T18:43:15Z  ok   wallet 2: created with the passkey as root: succeeded
+2026-12-23T18:43:15Z       https://stellar.expert/explorer/testnet/tx/93f2a4c058ab69a2eb21611e96d533a8f9630ac77fd9ce7032ddced5a4400498
+2026-12-23T18:43:29Z  ok   wallet 1: created with the passkey as root: succeeded
+2026-12-23T18:43:29Z       https://stellar.expert/explorer/testnet/tx/b3ca5b9ce35ea95e8545ca412257c2474421d5ca25ebb6653abb0a4d9d4a9cfc
+2026-12-23T18:43:35Z  ok   wallet 2: add ML-DSA root rule: succeeded
+2026-12-23T18:43:35Z       https://stellar.expert/explorer/testnet/tx/0271e1c4fbe14fd7c3f276929b547f476c2217472faef4ac86227ef686dfc1e6
+2026-12-23T18:43:35Z  ok   wallet 2: add passkey daily rule: succeeded
+2026-12-23T18:43:35Z       https://stellar.expert/explorer/testnet/tx/cd43635a651344c87d00c08bb8be10e7b5d134e48038302c23bdc65476a98f90
+2026-12-23T18:43:35Z  ok   wallet 2: remove original passkey rule: succeeded
+2026-12-23T18:43:35Z       https://stellar.expert/explorer/testnet/tx/efad4b43fc231b4a1a17b52a4d1978bf4e87a50ca6f247aa09c17082ce2ec4d9
+2026-12-23T18:43:39Z  ok   wallet 2: passkey pays 10 XLM: succeeded
+2026-12-23T18:43:39Z       https://stellar.expert/explorer/testnet/tx/953f8fe82a09ff5b56a10ab2b12543912721c922d2fca29ce3feb9dff69cad41
+2026-12-23T18:43:44Z  ok   wallet 2: ML-DSA key locks the passkey out: succeeded
+2026-12-23T18:43:44Z       https://stellar.expert/explorer/testnet/tx/d70f7121671fac88af1c36e776810c977d754449cf387c4c888a7220590e2007
+2026-12-23T18:43:50Z  ok   wallet 1: add ML-DSA root rule: succeeded
+2026-12-23T18:43:50Z       https://stellar.expert/explorer/testnet/tx/cc459abf1c2bb9e7a5d727b17d68ffd61b2072c66e3ee73865b4012ce565d8ac
+2026-12-23T18:43:50Z  ok   wallet 1: add passkey daily rule: succeeded
+2026-12-23T18:43:50Z       https://stellar.expert/explorer/testnet/tx/69a3b890517b4933bc56edff358aecd1e49f2ac57692c161021c1c15fe351104
+2026-12-23T18:43:50Z  ok   wallet 1: remove original passkey rule: succeeded
+2026-12-23T18:43:50Z       https://stellar.expert/explorer/testnet/tx/2467897852ff9576c56cccc9aebfd5b61080e69589dbca7f379356215d4e0e3f
+2026-12-23T18:43:50Z  ok   wallet 2: passkey pays 10 XLM, signed before the lock: refused, contract error 4206
+2026-12-23T18:43:50Z       https://stellar.expert/explorer/testnet/tx/762c561213a7a21b0728d4511aa410ebb991837998fe86ce2105b61dcdfc7e49
+2026-12-23T18:43:54Z  ok   wallet 1: passkey pays 60 XLM: succeeded
+2026-12-23T18:43:54Z       https://stellar.expert/explorer/testnet/tx/cf4431c36e3f8fe75091632f9c81b98077640536cb83822ee3850511450ec05e
+2026-12-23T18:43:54Z  ok   wallet 2: ML-DSA key pays 500 XLM: succeeded
+2026-12-23T18:43:54Z       https://stellar.expert/explorer/testnet/tx/fce8951fb24e4c7861bba1e055c5d46b871e890f41710078c6114a6f9a0e3574
+2026-12-23T18:43:55Z  ok   wallet 2: quantum-only is true, 490 XLM left
+2026-12-23T18:43:59Z  ok   wallet 1: passkey pays another 60 XLM, over the limit: refused, contract error 4208
+2026-12-23T18:43:59Z       https://stellar.expert/explorer/testnet/tx/589e4004a5ae6f20dcee810c78509be69afb2c412c4e140c3f17f81cc110824a
+2026-12-23T18:44:04Z  ok   wallet 1: passkey tries to remove the policy: refused, contract error 3002
+2026-12-23T18:44:04Z       https://stellar.expert/explorer/testnet/tx/7a378de7fbe5945ec9ccd90c6a8377b901f86e1c7f42eb8236c669fa970e7b30
+2026-12-23T18:44:10Z  ok   drill canary: claimed with its published key, standing in for a forged signature: succeeded
+2026-12-23T18:44:10Z       https://stellar.expert/explorer/testnet/tx/7ae4049a656ba6740c369d0a2c31da0ee5289326e4a5e0037a15e284db035db6
+2026-12-23T18:44:14Z  ok   drill canary: bounty paid out: succeeded
+2026-12-23T18:44:14Z       https://stellar.expert/explorer/testnet/tx/4d916c797e4dd6dd052aed1b0f3b95997570e3dc8506e3d7b8b9d8bee2ad60db
+2026-12-23T18:44:19Z  ok   wallet 1: passkey pays 10 XLM, signed before the trip: refused, contract error 4205
+2026-12-23T18:44:19Z       https://stellar.expert/explorer/testnet/tx/53f8336815d72cdb143d4cc7bc93c988db54daefc08fede539401a7e1374756e
+2026-12-23T18:44:25Z  ok   wallet 1: ML-DSA key moves everything to safety: succeeded
+2026-12-23T18:44:25Z       https://stellar.expert/explorer/testnet/tx/e0d2bb3c8e3f36205751387dbd1b9a77f6fd6cc6aeb8b3f3887da2bef1616936
+2026-12-23T18:44:25Z  ok   wallet 1: quantum-only is true, 0 XLM left
+2026-12-23T18:44:25Z  
+2026-12-23T18:44:25Z  fire drill passed in 79s
+2026-12-23T18:44:25Z  === exit 0 after 79s
+2026-12-23T18:44:25Z  
+2026-12-23T18:44:25Z  === scanner check
+2026-12-23T18:44:25Z  $ npm run check-scan
+2026-12-23T18:44:25Z  
+2026-12-23T18:44:25Z  > tripwire-client@0.0.0 check-scan
+2026-12-23T18:44:25Z  > tsx src/check-scan.ts
+2026-12-23T18:44:25Z  
+2026-12-23T18:44:29Z  ok   new smart account kit wallet, not armed: Exposed
+2026-12-23T18:44:29Z       CBNWBQ5FC64PXQAZ7CREEEI6QRMKXRCCXE542UNGAWZTP4ZRZJKALVSH testnet
+2026-12-23T18:44:33Z  ok   armed tripwire wallet, watching the real canary: Partly protected
+2026-12-23T18:44:33Z       CBX2DAEVPCYA2FG2H7IJJZ4G5RJPK6WZQ4KD66DYXP6VXKETBUO5TN3G testnet
+2026-12-23T18:44:36Z  ok   armed tripwire wallet, after its drill canary tripped: Protected
+2026-12-23T18:44:36Z       CDLD2PKYIJG5LVOLV62QVT54APBCLSOPJXBBI5TVBJ3J55GLVBURDQV7 testnet
+2026-12-23T18:44:40Z  ok   half armed: has the tripwire rule, but the passkey kept its full access: Exposed
+2026-12-23T18:44:40Z       CALBIBGDIWOD66GHNSAQDDL4ZWO6K4AIKZD7L3DTL6QI366IHQ5WHWLP testnet
+2026-12-23T18:44:42Z  ok   passkey and ML-DSA key, both must sign: Protected
+2026-12-23T18:44:42Z       CCWA2YWKPZU36CI2UR2AJVTXCMJ2RH7YML5TDNNPXSQDDDLGGH4TDJFZ testnet
+2026-12-23T18:44:45Z  ok   passkey and ML-DSA key, either one is enough: Exposed
+2026-12-23T18:44:45Z       CD23Y4DT6XU5UXC36MRTEQDZ2NQBS2XHX4O7ZSEVEL4TRKXKQWPZSK33 testnet
+2026-12-23T18:44:48Z  ok   weighted: the ML-DSA key can act alone, the passkey cannot: Protected
+2026-12-23T18:44:48Z       CA7LNGKR5NGAMVSLF3E7ZCDDODPPT3QQ726KY2HLQ2LNGC2AZZJOSKOD testnet
+2026-12-23T18:44:50Z  ok   ML-DSA owner, passkey with openzeppelin's own spending limit: Partly protected
+2026-12-23T18:44:50Z       CDB5NLYKNYBX5DNJGDRKC5HK72DTSXG4FICFMVO6DE2X7262KLBKVUQU testnet
+2026-12-23T18:44:54Z  ok   three classical keys, two needed: Exposed
+2026-12-23T18:44:54Z       CBR53S2ZW2AE4SEQ6VZFIO7GKKW7UANFIZIVYAE2CSWARYQVOYYFOSOB testnet
+2026-12-23T18:44:56Z  ok   the only signer is another contract: Can't tell
+2026-12-23T18:44:56Z       CA6UOMFQDX36PWOZ7PJDR3CD2YQWOIBG7DU2LQI5R2ZMDT6TXOX2MB7E testnet
+2026-12-23T18:44:56Z  ok   the real canary: A canary, not tripped
+2026-12-23T18:44:56Z       CDJLCQAPNOAG7N7M33JWQOL5XXPD65MICTBGHDZHFXGHKNF2KLJYPIIJ testnet
+2026-12-23T18:44:57Z  ok   the tripwire policy: Can't read this contract
+2026-12-23T18:44:57Z       CDSXJYU52BVZFFNIQ5ZZ2T6YQOIXJARKQL2P5HAFEU4Y3OHRT6WYCUG3 testnet
+2026-12-23T18:44:57Z  ok   XLM's token contract: Can't read this contract
+2026-12-23T18:44:57Z       CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC testnet
+2026-12-23T18:44:57Z  ok   the real canary's address, on the wrong network: Nothing here
+2026-12-23T18:44:57Z       CDJLCQAPNOAG7N7M33JWQOL5XXPD65MICTBGHDZHFXGHKNF2KLJYPIIJ mainnet
+2026-12-23T18:45:00Z  ok   ordinary account, anchorusd's issuer: Exposed
+2026-12-23T18:45:00Z       GDUKMGUGDZQK6YHYA5Z6AY2G4XDSZPSZ3SW5UN3ARVMO6QSRDWP5YLEX mainnet
+2026-12-23T18:45:01Z  ok   multisig account, circle's usdc issuer: Exposed
+2026-12-23T18:45:01Z       GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN mainnet
+2026-12-23T18:45:01Z  ok   locked account, aqua's issuer: Locked, no key can move it
+2026-12-23T18:45:01Z       GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA mainnet
+2026-12-23T18:45:02Z  ok   lobstr's vault marker, text dressed up as a key: Locked, no key can move it
+2026-12-23T18:45:02Z       GA2T6GR7VXXXBETTERSAFETHANSORRYXXXPROTECTEDBYLOBSTRVAULT mainnet
+2026-12-23T18:45:03Z  ok   the all-zero key: Locked, no key can move it
+2026-12-23T18:45:03Z       GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF mainnet
+2026-12-23T18:45:06Z  ok   both keys behind a tripped tripwire, so nobody can use it: Locked, no key can move it
+2026-12-23T18:45:06Z       CDEDMDFGIXH66XNIEKGMGKGLRYU66PIJRCMQIQCUGAWEUAI3ELQZEBTX testnet
+2026-12-23T18:45:09Z  ok   tripwire limit bigger than the balance: Partly protected, but the limit is too high
+2026-12-23T18:45:09Z       CDTYKSX56TWYETDLCTKRBGWN4535ITFYMO2V7CNY6O666GSZQEXPFK4K testnet
+2026-12-23T18:45:12Z  ok   tripwire but no post-quantum owner: Partly protected
+2026-12-23T18:45:12Z       CAABKCEX7CX4JW3JC7YPISQMCDX5EQMJ57M2PTZQUCEAEY7AKL6BAGMU testnet
+2026-12-23T18:45:15Z  ok   tripped, and the passkey can still deploy contracts: Partly protected
+2026-12-23T18:45:15Z       CAKTQFN6QAHYZQKWY2IWRZ7CDNV7ZKMBPXXGDUCOQYOND6RCDGXA5IOF testnet
+2026-12-23T18:45:18Z  ok   limit that refills every hour: Partly protected
+2026-12-23T18:45:18Z       CD6WFLZWWZTT3EN5VJSITERFUJ5NSZRTSQ63B3MZUO4OKE62JFZKOAKR testnet
+2026-12-23T18:45:21Z  ok   the only signer is an account nobody can sign for: Locked, no key can move it
+2026-12-23T18:45:21Z       CCZKGNPBZVD7C7WLJKJCCKNU5K2BCPEHD4RAJJJ24JKHREDH2JPYRNWE testnet
+2026-12-23T18:45:22Z  ok   account that opens with a hash lock: Opens without a signature
+2026-12-23T18:45:22Z       GAZWD2LSOTPP5X222N6UVNGU66ICFPQ7WQXCZMHTSM4IL2MVXSO4BLJT testnet
+2026-12-23T18:45:24Z  ok   passkey free to use one other contract: Exposed
+2026-12-23T18:45:24Z       CDFSUQNJOXXSOPVACM7VHQFMXMEPBFBBLJCCB2SRPZA52Q5XGZEOMM3Y testnet
+2026-12-23T18:45:24Z  
+2026-12-23T18:45:24Z  all 27 right
+2026-12-23T18:45:24Z  === exit 0 after 59s
+2026-12-23T18:45:24Z  
+2026-12-23T18:45:24Z  === install web
+2026-12-23T18:45:24Z  $ npm ci
+2026-12-23T18:45:26Z  
+2026-12-23T18:45:26Z  added 74 packages, and audited 75 packages in 2s
+2026-12-23T18:45:26Z  
+2026-12-23T18:45:26Z  26 packages are looking for funding
+2026-12-23T18:45:26Z    run `npm fund` for details
+2026-12-23T18:45:26Z  
+2026-12-23T18:45:26Z  found 0 vulnerabilities
+2026-12-23T18:45:26Z  npm warn install-scripts 2 packages have install scripts not yet covered by allowScripts:
+2026-12-23T18:45:26Z  npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+2026-12-23T18:45:26Z  npm warn install-scripts   fsevents@2.3.3 (install: (install scripts present))
+2026-12-23T18:45:26Z  npm warn install-scripts
+2026-12-23T18:45:26Z  npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+2026-12-23T18:45:26Z  === exit 0 after 2s
+2026-12-23T18:45:26Z  
+2026-12-23T18:45:26Z  === typecheck web
+2026-12-23T18:45:26Z  $ npm run typecheck
+2026-12-23T18:45:26Z  
+2026-12-23T18:45:26Z  > tripwire-web@0.0.0 typecheck
+2026-12-23T18:45:26Z  > tsc --noEmit
+2026-12-23T18:45:26Z  
+2026-12-23T18:45:26Z  === exit 0 after 0s
+2026-12-23T18:45:26Z  
+2026-12-23T18:45:26Z  === browser test on the live site
+2026-12-23T18:45:26Z  $ npm run e2e -- https://tripwire-drill.vercel.app
+2026-12-23T18:45:26Z  
+2026-12-23T18:45:26Z  > tripwire-web@0.0.0 e2e
+2026-12-23T18:45:26Z  > vite build && tsx e2e/drill.ts https://tripwire-drill.vercel.app
+2026-12-23T18:45:26Z  
+2026-12-23T18:45:27Z  vite v8.4.5 building client environment for production...
+2026-12-23T18:45:27Z  transforming...
+2026-12-23T18:45:27Z  ✓ 750 modules transformed.
+2026-12-23T18:45:27Z  rendering chunks...
+2026-12-23T18:45:27Z  computing gzip size...
+2026-12-23T18:45:27Z  dist/index.html                                                 0.76 kB │ gzip:   0.47 kB
+2026-12-23T18:45:27Z  dist/assets/overpass-vietnamese-wght-normal-BfgOsjc9.woff2      8.48 kB
+2026-12-23T18:45:27Z  dist/assets/overpass-cyrillic-ext-wght-normal-B1PfurAb.woff2   16.70 kB
+2026-12-23T18:45:27Z  dist/assets/overpass-cyrillic-wght-normal-Bb0oHPsy.woff2       27.44 kB
+2026-12-23T18:45:27Z  dist/assets/overpass-latin-wght-normal-qAR8M_co.woff2          39.38 kB
+2026-12-23T18:45:27Z  dist/assets/overpass-latin-ext-wght-normal-DvafStyF.woff2      46.08 kB
+2026-12-23T18:45:27Z  dist/assets/index-BLSgG9mA.css                                 12.29 kB │ gzip:   3.68 kB
+2026-12-23T18:45:27Z  dist/assets/sac-spec-B3J1ifeu.js                                9.79 kB │ gzip:   3.02 kB
+2026-12-23T18:45:27Z  dist/assets/index-B5Wl1dMK.js                                 976.06 kB │ gzip: 242.68 kB
+2026-12-23T18:45:27Z  
+2026-12-23T18:45:27Z  ✓ built in 243ms
+2026-12-23T18:45:29Z  scan: refused not a Stellar address
+2026-12-23T18:45:29Z  scan: refused has a typo
+2026-12-23T18:45:29Z  scan: refused muxed address
+2026-12-23T18:45:29Z  scan: refused secret key
+2026-12-23T18:45:29Z  scan: refused secret key
+2026-12-23T18:45:33Z  scan: right, new smart account kit wallet, not armed
+2026-12-23T18:45:35Z  scan: right, armed tripwire wallet, watching the real canary
+2026-12-23T18:45:38Z  scan: right, armed tripwire wallet, after its drill canary tripped
+2026-12-23T18:45:40Z  scan: right, half armed: has the tripwire rule, but the passkey kept its full access
+2026-12-23T18:45:43Z  scan: right, passkey and ML-DSA key, both must sign
+2026-12-23T18:45:46Z  scan: right, passkey and ML-DSA key, either one is enough
+2026-12-23T18:45:48Z  scan: right, weighted: the ML-DSA key can act alone, the passkey cannot
+2026-12-23T18:45:51Z  scan: right, ML-DSA owner, passkey with openzeppelin's own spending limit
+2026-12-23T18:45:54Z  scan: right, three classical keys, two needed
+2026-12-23T18:45:56Z  scan: right, the only signer is another contract
+2026-12-23T18:45:57Z  scan: right, the real canary
+2026-12-23T18:45:57Z  scan: right, the tripwire policy
+2026-12-23T18:45:57Z  scan: right, XLM's token contract
+2026-12-23T18:45:59Z  scan: right, the real canary's address, on the wrong network
+2026-12-23T18:46:00Z  scan: right, ordinary account, anchorusd's issuer
+2026-12-23T18:46:01Z  scan: right, multisig account, circle's usdc issuer
+2026-12-23T18:46:02Z  scan: right, locked account, aqua's issuer
+2026-12-23T18:46:03Z  scan: right, lobstr's vault marker, text dressed up as a key
+2026-12-23T18:46:04Z  scan: right, the all-zero key
+2026-12-23T18:46:07Z  scan: right, both keys behind a tripped tripwire, so nobody can use it
+2026-12-23T18:46:09Z  scan: right, tripwire limit bigger than the balance
+2026-12-23T18:46:12Z  scan: right, tripwire but no post-quantum owner
+2026-12-23T18:46:15Z  scan: right, tripped, and the passkey can still deploy contracts
+2026-12-23T18:46:17Z  scan: right, limit that refills every hour
+2026-12-23T18:46:19Z  scan: right, the only signer is an account nobody can sign for
+2026-12-23T18:46:20Z  scan: right, account that opens with a hash lock
+2026-12-23T18:46:22Z  scan: right, passkey free to use one other contract
+2026-12-23T18:46:24Z  
+2026-12-23T18:46:24Z  scanner right on all 27 addresses
+2026-12-23T18:46:24Z  
+2026-12-23T18:46:25Z  canary: reached "Make a wallet with your passkey"
+2026-12-23T18:46:25Z  lock: reached "Make a wallet with your passkey"
+2026-12-23T18:46:49Z  lock: reached "Save the cold key"
+2026-12-23T18:46:55Z  canary: reached "Save the cold key"
+2026-12-23T18:47:00Z  lock: reached "Arm the wallet"
+2026-12-23T18:47:06Z  canary: reached "Arm the wallet"
+2026-12-23T18:47:15Z  lock: reached "Pay with the passkey, then go over the limit"
+2026-12-23T18:47:25Z  canary: reached "Pay with the passkey, then go over the limit"
+2026-12-23T18:47:30Z  lock: reached "Set off the alarm"
+2026-12-23T18:47:35Z  lock: reached "Try the passkey again"
+2026-12-23T18:47:40Z  canary: reached "Set off the alarm"
+2026-12-23T18:47:40Z  lock: reached "Get the money out with the cold key"
+2026-12-23T18:47:45Z  canary: reached "Try the passkey again"
+2026-12-23T18:47:50Z  canary: reached "Get the money out with the cold key"
+2026-12-23T18:47:59Z  Drill canary deployed: Went through
+2026-12-23T18:47:59Z       https://stellar.expert/explorer/testnet/tx/d97a282f39a3a752de4dd98e86fbf9dbca3598b2dc88756f67466eb84ff5851a
+2026-12-23T18:47:59Z  Wallet created with your passkey: Went through
+2026-12-23T18:47:59Z       https://stellar.expert/explorer/testnet/tx/e07429260e566c870946aea274af774332654f8693ae39c883d1a99f9c2fb85c
+2026-12-23T18:47:59Z  1,000 test XLM paid in: Went through
+2026-12-23T18:47:59Z       https://stellar.expert/explorer/testnet/tx/171d4e0c09285bf63cac74cd54ab84d955aedf6f7a49c24466a62fdbc2c37a89
+2026-12-23T18:47:59Z  Cold key added as owner: Went through
+2026-12-23T18:47:59Z       https://stellar.expert/explorer/testnet/tx/e3ad4db1022dc0790655ede4fcbfa57c9a32f02f1fecebd7906bbebbe07a3426
+2026-12-23T18:47:59Z  Passkey given a 100 XLM daily limit: Went through
+2026-12-23T18:47:59Z       https://stellar.expert/explorer/testnet/tx/f1c9dc95e7011857c5d1b55f73c9dec15a00836e26cfce5b4e110995e8e63f4d
+2026-12-23T18:47:59Z  Passkey's full access removed, signed by the cold key: Went through
+2026-12-23T18:47:59Z       https://stellar.expert/explorer/testnet/tx/1e4d25039ed8b214a960520d7622136dac425c57facc39d021b825e5c91fa05c
+2026-12-23T18:47:59Z  Passkey paid 60 XLM: Went through
+2026-12-23T18:47:59Z       https://stellar.expert/explorer/testnet/tx/4c7988ed55cfacb48d8424b66b331e75490055a64c293c632455f3e26c4f8168
+2026-12-23T18:47:59Z  Passkey tried to remove its own limit: Refused on-chain: the passkey's rule does not cover this (error 3002)
+2026-12-23T18:47:59Z       https://stellar.expert/explorer/testnet/tx/7166c740cbae36ffdde31ed4afd8ccb5edc5bb58d694a73de7a5371199eac0a6
+2026-12-23T18:47:59Z  Passkey tried 60 XLM more: Refused on-chain: over the daily limit (error 4208)
+2026-12-23T18:47:59Z       https://stellar.expert/explorer/testnet/tx/80fcfc32168a88bd4a04f6d0806644f35d6462d38b2d90c8b09ec349fcd35369
+2026-12-23T18:47:59Z  Drill canary claimed: Went through
+2026-12-23T18:47:59Z       https://stellar.expert/explorer/testnet/tx/b658b1221c5f67e01e8945b47dbfacddc730d13a1dccff36f5ebfe3af83099ff
+2026-12-23T18:47:59Z  Passkey tried 10 XLM: Refused on-chain: canary tripped (error 4205)
+2026-12-23T18:47:59Z       https://stellar.expert/explorer/testnet/tx/1a8fd327233f817219f4743e39f6470eee90b1de4c10011d3cb593fff1643b26
+2026-12-23T18:47:59Z  New wallet made, owned by the cold key alone: Went through
+2026-12-23T18:47:59Z       https://stellar.expert/explorer/testnet/tx/843126f84e11c0a5eb4ba372e4d59e1c484f5be4941e173cfbaefdd02e46ce88
+2026-12-23T18:47:59Z  Cold key moved 940 XLM to the new wallet: Went through
+2026-12-23T18:47:59Z       https://stellar.expert/explorer/testnet/tx/ae9355d109e70946fba7d49286ed26017b0d5dc96bfe1f80bc4ede3641eb8e5a
+2026-12-23T18:47:59Z  Wallet created with your passkey: Went through
+2026-12-23T18:47:59Z       https://stellar.expert/explorer/testnet/tx/d5ccec541d72b3d79bcbb626cd79745bf83b291da31c1d87a7daa8550ed1a528
+2026-12-23T18:47:59Z  Drill canary deployed: Went through
+2026-12-23T18:47:59Z       https://stellar.expert/explorer/testnet/tx/80621bb153f3dde87fb9bda250434d21b308266837261408ae4849c3c017eb42
+2026-12-23T18:47:59Z  1,000 test XLM paid in: Went through
+2026-12-23T18:47:59Z       https://stellar.expert/explorer/testnet/tx/eb8b779e638cb0f4e73a36f8583303080c947032893d8e7c73a548d782af574e
+2026-12-23T18:47:59Z  Cold key added as owner: Went through
+2026-12-23T18:47:59Z       https://stellar.expert/explorer/testnet/tx/cf97deb4ab2412c0266dd075077162c3e8ed0ab8c7f070f9008c910a63b1c8b5
+2026-12-23T18:47:59Z  Passkey given a 100 XLM daily limit: Went through
+2026-12-23T18:47:59Z       https://stellar.expert/explorer/testnet/tx/4a8b8350528216452d90d136c185f92b44f560ad6ced83334540d9753bc22247
+2026-12-23T18:47:59Z  Passkey's full access removed, signed by the cold key: Went through
+2026-12-23T18:47:59Z       https://stellar.expert/explorer/testnet/tx/ec118f10d23bfa10698f4b5cecc7ce1da830b71dba873990ed51ab6f1437b32e
+2026-12-23T18:47:59Z  Passkey paid 60 XLM: Went through
+2026-12-23T18:47:59Z       https://stellar.expert/explorer/testnet/tx/a235fc579206aa8ecf183d6f162bae01d908f67626ca50e0189e2e3e83fb3fd7
+2026-12-23T18:47:59Z  Passkey tried to remove its own limit: Refused on-chain: the passkey's rule does not cover this (error 3002)
+2026-12-23T18:47:59Z       https://stellar.expert/explorer/testnet/tx/c2075f49c880ac87adadc9953e6cbb8b1ef60d82a2b1ab84773eacb67887d725
+2026-12-23T18:47:59Z  Passkey tried 60 XLM more: Refused on-chain: over the daily limit (error 4208)
+2026-12-23T18:47:59Z       https://stellar.expert/explorer/testnet/tx/251a7d3ac95a9e1f6f7975b1f72a15b118e6cae9226711f83f561f6b3d8a72d3
+2026-12-23T18:47:59Z  Cold key locked the passkey out: Went through
+2026-12-23T18:47:59Z       https://stellar.expert/explorer/testnet/tx/96849685dd095028ded8b6da6d2e29e7d9209ef4685548d74eb577b0d7a1b31f
+2026-12-23T18:47:59Z  Passkey tried 10 XLM: Refused on-chain: locked by the cold key (error 4206)
+2026-12-23T18:47:59Z       https://stellar.expert/explorer/testnet/tx/59e56be5245fd8ac9c03bd25d5e2fd2cf04e98e838873d5ce4f7390d83cfdd3e
+2026-12-23T18:47:59Z  New wallet made, owned by the cold key alone: Went through
+2026-12-23T18:47:59Z       https://stellar.expert/explorer/testnet/tx/2edf4cad0f4d76fdbac38bdc820d94bc88d7526574fec00a8ad6fa16b827db71
+2026-12-23T18:47:59Z  Cold key moved 940 XLM to the new wallet: Went through
+2026-12-23T18:47:59Z       https://stellar.expert/explorer/testnet/tx/fc8eadb84556da6422bfc79f24a902e59e11facbb32724d1b2f569f09dbe5ff6
+2026-12-23T18:47:59Z  
+2026-12-23T18:47:59Z  both drills passed on https://tripwire-drill.vercel.app in 151s
+2026-12-23T18:48:00Z  === exit 0 after 154s
+2026-12-23T18:48:00Z  
+2026-12-23T18:48:00Z  === summary
+2026-12-23T18:48:00Z  passed  system
+2026-12-23T18:48:00Z  passed  node
+2026-12-23T18:48:00Z  passed  npm
+2026-12-23T18:48:00Z  passed  stellar cli
+2026-12-23T18:48:00Z  passed  chrome
+2026-12-23T18:48:00Z  passed  fresh clone
+2026-12-23T18:48:00Z  passed  commit
+2026-12-23T18:48:00Z  passed  rust, pinned by the repo
+2026-12-23T18:48:00Z  passed  contract tests
+2026-12-23T18:48:00Z  passed  contract build against the live contracts
+2026-12-23T18:48:00Z  passed  install client
+2026-12-23T18:48:00Z  passed  typecheck client
+2026-12-23T18:48:00Z  passed  canary key check
+2026-12-23T18:48:00Z  passed  terminal fire drill
+2026-12-23T18:48:00Z  passed  scanner check
+2026-12-23T18:48:00Z  passed  install web
+2026-12-23T18:48:00Z  passed  typecheck web
+2026-12-23T18:48:00Z  passed  browser test on the live site

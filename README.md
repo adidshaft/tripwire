@@ -50,6 +50,8 @@ from a clone. no env variables, no keys, no accounts, the scripts get their own 
 
 `npm start` is the one command for the demo, it opens http://localhost:5173. rustup gets the right rust by itself. every other command exits non-zero if something is off, and the drills print a testnet tx link for each step. they use public servers, so a run can fail because one of those is down.
 
+here's one [full run from a fresh clone](examples/full-run/README.md), 23 dec 2026: everything passed, with the whole log and a link for all 46 txs. `scripts/full-run.sh > run.log` does the same on yours.
+
 ## in the browser
 
 two things on there: check any address, and the fire drill.
@@ -235,4 +237,6 @@ stellar keys generate tripwire --network testnet --fund
 - `integration` - attack tests
 - `web` - the scanner page and the browser drill
 - `client` - ts scripts, and the scanning, signing and arming code the page uses too
+- `scripts` - deploy, compare the build with testnet, run everything from a fresh clone
 - `deployments` - contract ids and saved runs
+- `examples/full-run` - one whole run with its log
