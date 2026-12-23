@@ -2,6 +2,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { PHRASE, checkCanary, deriveCanaryKey } from "../../client/src/canary-key.js";
 import { deployments } from "../../client/src/stellar.js";
+import { ExternalLink } from "./ExternalLink.js";
 import { contractUrl, explain, xlm } from "./format.js";
 
 type Canary = Awaited<ReturnType<typeof checkCanary>>;
@@ -58,6 +59,11 @@ export function RealCanary() {
         key that nobody has: the key was made by hashing a sentence, so there never was a private half. The only way to
         take the bounty is to break the curve.
       </p>
+      <p>
+        Why would a forger claim it and give themselves away? Money: on mainnet the bounty has to be worth more than
+        staying quiet. A forger who does stay quiet is held to each wallet's daily limit. This one holds test money, so
+        it shows how it works and guards nothing yet.
+      </p>
       <dl class="facts">
         <div>
           <dt>Status</dt>
@@ -72,9 +78,9 @@ export function RealCanary() {
         <div class="wide">
           <dt>Contract</dt>
           <dd>
-            <a class="hex" href={contractUrl(contractId)}>
+            <ExternalLink class="hex" href={contractUrl(contractId)}>
               {contractId}
-            </a>
+            </ExternalLink>
           </dd>
         </div>
         <div class="wide">

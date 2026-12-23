@@ -1,5 +1,6 @@
+import { ExternalLink } from "./ExternalLink.js";
 import { Limits } from "./Limits.js";
-import { Panel } from "./Panel.js";
+import { Panel, StatusStrip } from "./Panel.js";
 import { RealCanary } from "./RealCanary.js";
 import { Steps } from "./Steps.js";
 import { useDrill } from "./useDrill.js";
@@ -24,13 +25,14 @@ export function App() {
         </p>
       </header>
       <main class="drill">
+        <StatusStrip wallet={drill.wallet} />
         <Steps drill={drill} />
         <Panel drill={drill} />
       </main>
       <RealCanary />
       <Limits />
       <footer class="foot">
-        <a href="https://github.com/adidshaft/tripwire">Code, contracts and tests on GitHub</a>
+        <ExternalLink href="https://github.com/adidshaft/tripwire">Code, contracts and tests on GitHub</ExternalLink>
       </footer>
     </>
   );

@@ -23,9 +23,6 @@ export function SaveColdKey({ coldKey, wallet, onSaved }: { coldKey: ColdKey; wa
     );
   return (
     <div class="keybox">
-      <pre tabIndex={0} aria-label="Recovery file">
-        {file}
-      </pre>
       <div class="buttons">
         <button type="button" class={saved && "secondary"} onClick={download}>
           Download recovery file
@@ -43,6 +40,9 @@ export function SaveColdKey({ coldKey, wallet, onSaved }: { coldKey: ColdKey; wa
           <span class="hint">{saved === "copied" ? "Copied. Paste it somewhere you can find it." : "Check your downloads folder."}</span>
         </div>
       )}
+      <pre tabIndex={0} aria-label="Recovery file">
+        {file}
+      </pre>
     </div>
   );
 }

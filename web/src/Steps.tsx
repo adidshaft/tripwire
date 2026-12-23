@@ -13,6 +13,7 @@ import {
   tryToRemoveLimit,
 } from "./actions.js";
 import { LoadColdKey, SaveColdKey } from "./ColdKeyBox.js";
+import { ExternalLink } from "./ExternalLink.js";
 import { short } from "./format.js";
 import { type ColdKey, keyIdOf, newColdKey } from "./recovery-file.js";
 import { type Alarm, type StepId, type TxRecord, currentStep } from "./session.js";
@@ -44,12 +45,17 @@ const Transactions = ({ txs }: { txs: TxRecord[] }) => (
         <span class="outcome">
           {refusedWith ? `Refused on-chain: ${ERROR_MEANING[refusedWith]} (error ${refusedWith})` : "Went through"}
         </span>
-        <a href={txUrl(hash)} target="_blank" rel="noreferrer">
-          See transaction {hash.slice(0, 8)}
-        </a>
+        <ExternalLink href={txUrl(hash)}>See transaction {hash.slice(0, 8)}</ExternalLink>
       </li>
     ))}
   </ul>
+);
+
+const WhyRefused = ({ alarm }: { alarm: Alarm }) => (
+  <p class="hint">
+    To see why it failed, open the transaction and expand its operation. The passkey signature checks out, then the
+    policy {alarm === "lock" ? "finds the lock and stops with error 4206" : "asks the canary, hears that it is tripped and stops with error 4205"}.
+  </p>
 );
 
 /** Asks for the recovery file when it is not loaded, then shows the step that needs it. */
@@ -91,8 +97,8 @@ function KeyStep({ session, coldKey, setColdKey, run }: Drill) {
   return (
     <>
       <p>
-        This is an ML-DSA-65 key, a post-quantum signature standard. It will own the wallet, so it belongs offline: a
-        USB stick, a printout. You need it again at the end of the drill.
+        This is your emergency key. It uses ML-DSA-65, a signature standard made to hold up against quantum computers.
+        It will own the wallet, so it belongs offline: a USB stick, a printout. You need it again later in the drill.
       </p>
       {coldKey ? (
         <>
@@ -107,9 +113,17 @@ function KeyStep({ session, coldKey, setColdKey, run }: Drill) {
           </p>
         </>
       ) : (
-        <button type="button" onClick={create}>
-          Make the cold key
-        </button>
+        <>
+          {session.keyId && (
+            <p>
+              The page was reloaded, so the last cold key is gone. Make a new one and delete any recovery file you
+              already saved for this wallet.
+            </p>
+          )}
+          <button type="button" onClick={create}>
+            Make the cold key
+          </button>
+        </>
       )}
     </>
   );
@@ -125,6 +139,7 @@ function ArmStep(drill: Drill) {
         small rule of its own (send XLM, 100 a day, only while the drill canary is untouched). Then the cold key
         removes the passkey's full access.
       </p>
+      {!drill.coldKey && <p>The page was reloaded and no longer has your cold key. Load the recovery file to go on.</p>}
       <WithColdKey drill={drill}>
         {(key) => (
           <button
@@ -235,7 +250,10 @@ const RefusedStep = ({ session, run }: Drill) => (
 
 const RecoverStep = (drill: Drill) => (
   <>
-    <p>The cold key still owns the wallet. Load your recovery file and move everything to a safe address.</p>
+    <p>
+      The cold key still owns the wallet. {drill.coldKey ? "It is loaded and ready." : "Load your recovery file."} It
+      makes a new wallet that has no passkey at all, only the cold key, and moves everything there.
+    </p>
     <WithColdKey drill={drill}>
       {(key) => (
         <button
@@ -247,7 +265,7 @@ const RecoverStep = (drill: Drill) => (
             })
           }
         >
-          Move everything to safety
+          Move everything out
         </button>
       )}
     </WithColdKey>
@@ -268,9 +286,9 @@ function Finished({ drill }: { drill: Drill }) {
   const other = drill.session.alarm === "lock" ? "trip the canary" : "lock it by hand";
   return (
     <div class="finished">
-      <h2>Drill complete, the money is safe</h2>
+      <h2>Drill complete, the money is out</h2>
       <p>
-        The passkey is dead for good and the cold key moved the funds. To see the other alarm, run the drill again and
+        The old passkey is dead for good, and the funds are in a wallet that only a post-quantum key can move. To see the other alarm, run the drill again and
         pick “{other}” in step 5. It makes a new wallet and a new passkey.
       </p>
       <button type="button" class="secondary" onClick={drill.restart}>
@@ -331,6 +349,7 @@ export function Steps({ drill }: { drill: Drill }) {
                 )}
                 {id === "key" && done && <p class="hint">Key ID {short(session.keyId!)}, saved by you.</p>}
                 {txs.length > 0 && <Transactions txs={txs} />}
+                {id === "refused" && done && <WhyRefused alarm={session.alarm!} />}
               </div>
             </li>
           );

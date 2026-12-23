@@ -1,6 +1,7 @@
 /** The alarm panel: what the chain says about the visitor's wallet right now. */
 import type { WalletState } from "./chain.js";
-import { accountUrl, contractUrl, short, xlm } from "./format.js";
+import { ExternalLink } from "./ExternalLink.js";
+import { contractUrl, short, xlm } from "./format.js";
 import type { Session } from "./session.js";
 import type { Drill } from "./useDrill.js";
 
@@ -36,13 +37,24 @@ function Zone({ name, lamp, children }: { name: string; lamp: Lamp; children: pr
   );
 }
 
+/** The panel in one line, for narrow screens where the panel is far from the steps. */
+export function StatusStrip({ wallet }: { wallet?: WalletState }) {
+  if (!wallet) return null;
+  const [lamp, status] = headline(wallet);
+  return (
+    <p class={lamp === "alarm" ? "strip alarmed" : "strip"}>
+      <strong>{status}</strong> <span>{xlm(wallet.balance)}</span>
+    </p>
+  );
+}
+
 export function Panel({ drill: { session, wallet, stale } }: { drill: Drill }) {
   const [mainLamp, status] = headline(wallet);
   const [passkeyLamp, passkey] = passkeyZone(wallet);
   const [coldLamp, coldKey] = coldKeyZone(session, wallet);
   return (
-    <aside class="panel" aria-label="Your wallet, live from testnet">
-      <p class={`status ${mainLamp}`} role="status">
+    <aside class={mainLamp === "alarm" ? "panel alarmed" : "panel"} aria-label="Your wallet, live from testnet">
+      <p class="status" role="status">
         {status}
       </p>
       <dl>
@@ -53,7 +65,7 @@ export function Panel({ drill: { session, wallet, stale } }: { drill: Drill }) {
           {coldKey}
         </Zone>
         <Zone name="Drill canary" lamp={!wallet ? "off" : wallet.tripped ? "alarm" : "ok"}>
-          {!wallet ? "Not deployed yet" : wallet.tripped ? "Tripped, for good" : "Untouched"}
+          {!wallet ? "Not deployed yet" : wallet.tripped ? "Tripped, for good" : "Not tripped"}
         </Zone>
       </dl>
       <dl class="money">
@@ -62,15 +74,19 @@ export function Panel({ drill: { session, wallet, stale } }: { drill: Drill }) {
           <dd>{wallet ? xlm(wallet.balance) : "–"}</dd>
         </div>
         <div>
-          <dt>At the safe address</dt>
-          <dd>{wallet ? xlm(wallet.safe) : "–"}</dd>
+          <dt>In the new wallet</dt>
+          <dd>{wallet?.moved === undefined ? "–" : xlm(wallet.moved)}</dd>
         </div>
       </dl>
       {session.account && (
         <p class="addresses">
-          <a href={contractUrl(session.account)}>Wallet {short(session.account)}</a>
-          {session.canary && <a href={contractUrl(session.canary)}>Drill canary {short(session.canary)}</a>}
-          <a href={accountUrl(session.safe)}>Safe address {short(session.safe)}</a>
+          <ExternalLink href={contractUrl(session.account)}>Wallet {short(session.account)}</ExternalLink>
+          {session.canary && (
+            <ExternalLink href={contractUrl(session.canary)}>Drill canary {short(session.canary)}</ExternalLink>
+          )}
+          {session.newWallet && (
+            <ExternalLink href={contractUrl(session.newWallet)}>New wallet {short(session.newWallet)}</ExternalLink>
+          )}
         </p>
       )}
       <p class="source">

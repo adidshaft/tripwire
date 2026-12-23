@@ -20,9 +20,8 @@ export interface Session {
   /** Throwaway testnet accounts. `payer` pays every fee, `hunter` claims the canary. */
   payer: string;
   hunter: string;
-  /** Where the daily payments go, and where the money is moved in the end. */
+  /** Where the daily payments go. */
   shop: string;
-  safe: string;
   funded?: boolean;
   canary?: string;
   passkey?: { credentialId: string; publicKey: string };
@@ -38,17 +37,18 @@ export interface Session {
   limitTested?: boolean;
   alarm?: Alarm;
   refusedAfterAlarm?: boolean;
+  /** The new wallet the money is moved to. Only the cold key can sign for it. */
+  newWallet?: string;
   recovered?: boolean;
   txs: TxRecord[];
 }
 
-const STORAGE_KEY = "tripwire-drill-v1";
+const STORAGE_KEY = "tripwire-drill-v2";
 
 export const newSession = (): Session => ({
   payer: Keypair.random().secret(),
   hunter: Keypair.random().secret(),
   shop: Keypair.random().publicKey(),
-  safe: Keypair.random().publicKey(),
   arming: {},
   txs: [],
 });

@@ -44,13 +44,17 @@ export function useDrill() {
   }, [refresh]);
 
   const run = async (action: (context: Context) => Promise<void>) => {
+    let running = true;
     const context: Context = {
       session: session.current,
       update(change) {
         Object.assign(session.current, change);
         save();
       },
-      progress: setBusy,
+      progress(text) {
+        // Work that outlives a failed run must not bring the spinner back.
+        if (running) setBusy(text);
+      },
     };
     setError(undefined);
     setBusy("Starting");
@@ -60,6 +64,7 @@ export function useDrill() {
       console.error(cause);
       setError(explain(cause));
     } finally {
+      running = false;
       save();
       await refresh();
       setBusy(undefined);

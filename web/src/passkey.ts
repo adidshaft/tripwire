@@ -18,11 +18,11 @@ const decode = (text: string) => new Uint8Array(base64URLStringToBuffer(text));
 const encode = (data: Uint8Array) => bufferToBase64URLString(Uint8Array.from(data).buffer);
 
 /**
- * Creates a passkey and deploys a wallet it controls. `payer` pays for that, and
- * may still be waiting for its own funds: the passkey prompt opens right away,
- * because browsers only allow it shortly after a click.
+ * Creates a passkey and deploys a wallet it controls, paid by `payer`. The passkey
+ * prompt opens right away, because browsers only allow it shortly after a click.
+ * `beforeDeploy` runs once the passkey exists, and can wait for the payer's funds.
  */
-export async function createWallet(payer: Keypair, payerFunded: Promise<unknown>) {
+export async function createWallet(payer: Keypair, beforeDeploy: () => Promise<void>) {
   const kit = new SmartAccountKit({
     rpcUrl,
     networkPassphrase,
@@ -36,7 +36,7 @@ export async function createWallet(payer: Keypair, payerFunded: Promise<unknown>
       startAuthentication,
       async startRegistration(options) {
         const credential = await startRegistration(options);
-        await payerFunded;
+        await beforeDeploy();
         return credential;
       },
     },

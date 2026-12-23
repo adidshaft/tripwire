@@ -4,8 +4,8 @@ import type { Session } from "./session.js";
 
 export interface WalletState {
   balance: bigint;
-  /** Money at the safe address. */
-  safe: bigint;
+  /** Money in the new wallet, once there is one. */
+  moved?: bigint;
   tripped: boolean;
   /** Whether the passkey's original full-access rule is gone. */
   armed: boolean;
@@ -14,13 +14,13 @@ export interface WalletState {
   leftToday?: bigint;
 }
 
-export async function readWallet({ account, canary, safe, arming }: Session): Promise<WalletState | undefined> {
+export async function readWallet({ account, canary, newWallet, arming }: Session): Promise<WalletState | undefined> {
   if (!account || !canary) return undefined;
   const policy = deployments.tripwire_policy.contractId;
   const rule = arming.dailyRule === undefined ? undefined : u32(arming.dailyRule);
-  const [balance, safeBalance, tripped, rules, state, quantumOnly] = await Promise.all([
+  const [balance, moved, tripped, rules, state, quantumOnly] = await Promise.all([
     read(nativeToken, "balance", address(account)),
-    read(nativeToken, "balance", address(safe)),
+    newWallet === undefined ? undefined : read(nativeToken, "balance", address(newWallet)),
     read(canary, "is_tripped"),
     read(account, "get_context_rules_count"),
     rule && read(policy, "get_state", address(account), rule),
@@ -33,7 +33,7 @@ export async function readWallet({ account, canary, safe, arming }: Session): Pr
     .reduce((sum: bigint, spend: { amount: bigint }) => sum + BigInt(spend.amount), 0n);
   return {
     balance: BigInt(balance),
-    safe: BigInt(safeBalance),
+    moved: moved === undefined ? undefined : BigInt(moved),
     tripped,
     armed,
     coldKeyIsOwner: arming.rootRule !== undefined,

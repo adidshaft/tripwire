@@ -2,19 +2,20 @@
  * Runs the whole drill on the page, the way a visitor would, against testnet:
  *
  *   npm run e2e                 both alarms, against a build served locally
- *   npm run e2e -- <url>        the same against a deployed page
+ *   npm run e2e -- <url>        the same against a page that is already running
+ *   npm run e2e -- --save       also records the run in deployments/browser-drill.json
  *
  * It drives the installed Google Chrome with a VIRTUAL authenticator, so WebAuthn
  * is real but no finger is needed. SHOTS=<dir> saves a screenshot of each step.
  */
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { type Page, chromium } from "playwright-core";
 import { preview } from "vite";
 
 const shots = process.env.SHOTS;
 if (shots) mkdirSync(shots, { recursive: true });
 
-const givenUrl = process.argv[2];
+const givenUrl = process.argv.slice(2).find((arg) => arg.startsWith("http"));
 const server = givenUrl ? undefined : await preview({ preview: { port: 0 } });
 const url = givenUrl ?? server!.resolvedUrls!.local[0];
 const browser = await chromium.launch({ channel: "chrome" });
@@ -28,7 +29,7 @@ async function drill(alarm: "canary" | "lock") {
 
   const devtools = await context.newCDPSession(page);
   await devtools.send("WebAuthn.enable");
-  await devtools.send("WebAuthn.addVirtualAuthenticator", {
+  const { authenticatorId } = await devtools.send("WebAuthn.addVirtualAuthenticator", {
     options: {
       protocol: "ctap2",
       transport: "internal",
@@ -53,6 +54,19 @@ async function drill(alarm: "canary" | "lock") {
 
   await page.goto(url);
   await step("Make a wallet with your passkey");
+  if (alarm === "canary") {
+    // Refuse the prompt once. The page must say so and stay usable while the
+    // test money it already asked for arrives.
+    await devtools.send("WebAuthn.setUserVerified", { authenticatorId, isUserVerified: false });
+    await click("Make my wallet");
+    await page.getByText("The passkey prompt was closed").waitFor();
+    await page.getByText("Drill canary deployed").waitFor({ timeout: 60_000 });
+    if (!(await page.getByRole("button", { name: "Make my wallet" }).isEnabled())) {
+      throw new Error("the page is stuck after a cancelled passkey prompt");
+    }
+    problems.length = 0; // The page logs the cancelled prompt.
+    await devtools.send("WebAuthn.setUserVerified", { authenticatorId, isUserVerified: true });
+  }
   await click("Make my wallet");
 
   await step("Save the cold key");
@@ -92,9 +106,9 @@ async function drill(alarm: "canary" | "lock") {
   await step("Get the money out with the cold key");
   await waitOrFail(page, page.getByText(alarm === "lock" ? "(error 4206)" : "(error 4205)"));
   if (alarm === "canary") await loadRecoveryFile(recoveryFile);
-  await click("Move everything to safety");
+  await click("Move everything out");
   await waitOrFail(page, page.getByText("Drill complete"));
-  await waitOrFail(page, page.getByText("950 XLM", { exact: true })); // 10 to open the account, 940 moved
+  await waitOrFail(page, page.locator(".money").getByText("940 XLM", { exact: true }));
 
   await click("Re-derive the key in this browser");
   await waitOrFail(page, page.getByText("They match."));
@@ -103,9 +117,15 @@ async function drill(alarm: "canary" | "lock") {
   const stored = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]));
   if (stored.includes(seed)) problems.push("the cold key was left in browser storage");
   if (problems.length) throw new Error(`${alarm}: ${problems.join("\n")}`);
-  const links = await page.locator(".txs a").evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).href));
+  const steps = await page.locator(".txs li").evaluateAll((rows) =>
+    rows.map((row) => ({
+      name: row.querySelector(".label")!.textContent,
+      outcome: row.querySelector(".outcome")!.textContent,
+      tx: row.querySelector("a")!.href,
+    })),
+  );
   await context.close();
-  return links;
+  return steps;
 }
 
 /** Waits for `target`, but stops at once when the page shows an error. */
@@ -117,8 +137,12 @@ async function waitOrFail(page: Page, target: ReturnType<Page["locator"]>) {
 
 try {
   const started = Date.now();
-  const runs = await Promise.all([drill("canary"), drill("lock")]);
-  console.log(runs.flat().join("\n"));
+  const [canary, lock] = await Promise.all([drill("canary"), drill("lock")]);
+  for (const { name, outcome, tx } of [...canary, ...lock]) console.log(`${name}: ${outcome}\n     ${tx}`);
+  if (process.argv.includes("--save")) {
+    const run = { ranAt: new Date().toISOString(), passkey: "Chrome virtual authenticator", canary, lock };
+    writeFileSync(new URL("../../deployments/browser-drill.json", import.meta.url), `${JSON.stringify(run, null, 2)}\n`);
+  }
   console.log(`\nboth drills passed on ${url} in ${Math.round((Date.now() - started) / 1000)}s`);
 } finally {
   await browser.close();

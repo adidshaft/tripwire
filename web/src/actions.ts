@@ -2,7 +2,7 @@
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 import { BASE_FEE, Keypair, Operation, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { type AccountSigner, randomNonce, signedCall, signedLock, withNonce } from "../../client/src/account.js";
-import { arm } from "../../client/src/arm.js";
+import { arm, deployKitWallet } from "../../client/src/arm.js";
 import {
   LIMIT,
   REFUSED,
@@ -58,7 +58,8 @@ function passkeyOf(session: Session): AccountSigner {
 async function fundAccounts({ session, update }: Context) {
   if (session.funded) return;
   const payer = payerOf(session);
-  await server.fundAddress(payer.publicKey());
+  // Friendbot refuses an account it already funded, which happens on a retry.
+  await server.getAccount(payer.publicKey()).catch(() => server.fundAddress(payer.publicKey()));
   const open = (destination: string, startingBalance: string) =>
     Operation.createAccount({ destination, startingBalance });
   const tx = new TransactionBuilder(await server.getAccount(payer.publicKey()), {
@@ -67,7 +68,6 @@ async function fundAccounts({ session, update }: Context) {
   })
     .addOperation(open(Keypair.fromSecret(session.hunter).publicKey(), "200"))
     .addOperation(open(session.shop, "10"))
-    .addOperation(open(session.safe, "10"))
     .setTimeout(90)
     .build();
   tx.sign(payer);
@@ -86,15 +86,38 @@ async function setUpCanary(context: Context) {
   record(context, "wallet", "Drill canary deployed", receipt.txHash);
 }
 
+interface Setup {
+  funded: Promise<void>;
+  canary: Promise<void>;
+}
+const setups = new WeakMap<Session, Setup>();
+
+/**
+ * Test money and the drill canary, prepared while the visitor is at the passkey
+ * prompt. If that is cancelled, the next try picks up the same work.
+ */
+function prepare(context: Context): Setup {
+  const running = setups.get(context.session);
+  if (running) return running;
+  const funded = fundAccounts(context);
+  const canary = funded.then(() => setUpCanary(context));
+  canary.catch(() => setups.delete(context.session)); // makeWallet reports the error.
+  const setup = { funded, canary };
+  setups.set(context.session, setup);
+  return setup;
+}
+
 export async function makeWallet(context: Context) {
   const { session, update, progress } = context;
   const payer = payerOf(session);
-  progress(session.account ? "Getting test money" : "Waiting for your passkey");
-  const funded = fundAccounts(context);
-  const canary = funded.then(() => setUpCanary(context));
-  canary.catch(() => {}); // Reported below. The passkey prompt may fail first.
+  const { funded, canary } = prepare(context);
   if (!session.account) {
-    const wallet = await createWallet(payer, funded.then(() => progress("Deploying the wallet and a drill canary")));
+    progress("Waiting for your passkey");
+    const wallet = await createWallet(payer, async () => {
+      progress("Passkey saved. Getting test money");
+      await funded;
+      progress("Deploying the wallet and a drill canary");
+    });
     const { account, credentialId, publicKey, txHash } = wallet;
     update({ account, passkey: { credentialId, publicKey: bytesToHex(publicKey) } });
     record(context, "wallet", "Wallet created with your passkey", txHash);
@@ -114,17 +137,32 @@ const ARM_LABELS: Record<string, string> = {
 
 export async function armWallet(context: Context, key: ColdKey) {
   const { session, update, progress } = context;
-  progress("Approve two changes with your passkey");
+  const passkey = passkeyOf(session);
+  const approve: AccountSigner = {
+    ...passkey,
+    async sign(digest) {
+      const change = session.arming.rootRule === undefined ? 1 : 2;
+      progress(`Approve change ${change} of 2 with your passkey`);
+      const signature = await passkey.sign(digest);
+      progress(`Sending change ${change} of 2`);
+      return signature;
+    },
+  };
+  if (session.arming.dailyRule === undefined) progress("Preparing the changes");
   await arm({
     payer: payerOf(session),
     account: session.account!,
-    passkey: passkeyOf(session),
+    passkey: approve,
     mlDsa: key.signer,
     token: nativeToken,
     canary: session.canary!,
     dailyLimit: LIMIT,
     progress: session.arming,
-    onStep: ({ name, receipt }) => record(context, "arm", ARM_LABELS[name], receipt.txHash),
+    onStep({ name, receipt }) {
+      record(context, "arm", ARM_LABELS[name], receipt.txHash);
+      if (session.arming.originalRemoved) progress("Checking the wallet's rules");
+      else if (session.arming.dailyRule !== undefined) progress("The cold key is removing the passkey's full access");
+    },
   });
   update({ armed: true });
 }
@@ -234,6 +272,12 @@ export async function payAfterAlarm(context: Context) {
 
 export async function recoverFunds(context: Context, key: ColdKey) {
   const { session, update, progress } = context;
+  if (!session.newWallet) {
+    progress("Making a new wallet that only the cold key owns");
+    const { contractId, receipt } = await deployKitWallet(payerOf(session), key.signer);
+    update({ newWallet: contractId });
+    record(context, "recover", "New wallet made, owned by the cold key alone", receipt.txHash);
+  }
   progress("Moving everything with the cold key");
   const balance = BigInt(await read(nativeToken, "balance", address(session.account!)));
   const operation = await signedCall({
@@ -242,9 +286,9 @@ export async function recoverFunds(context: Context, key: ColdKey) {
     rule: session.arming.rootRule!,
     contract: nativeToken,
     fn: "transfer",
-    args: payment(session.account!, session.safe, balance),
+    args: payment(session.account!, session.newWallet!, balance),
   });
   const receipt = await sendOk(payerOf(session), operation);
-  record(context, "recover", `Cold key moved ${balance / XLM} XLM to the safe address`, receipt.txHash);
+  record(context, "recover", `Cold key moved ${balance / XLM} XLM to the new wallet`, receipt.txHash);
   update({ recovered: true });
 }

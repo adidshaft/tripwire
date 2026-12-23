@@ -9,7 +9,40 @@ how it works:
 - if the bounty gets claimed, every passkey watching that canary is dead, in that same tx. nothing the passkey signs can bring it back
 - you can also lock the passkey yourself with the ML-DSA key, without waiting for the canary
 
-## run the fire drill
+## try it in the browser
+
+needs node 22.12+ and a device with a passkey (touch id, windows hello, a phone...). no account, no extension, no funds
+
+```bash
+cd web && npm ci && npm start
+```
+
+opens http://localhost:5173. use `localhost`, passkeys don't work on `127.0.0.1`. takes about 3 min and asks for your passkey 6 times. what you'll see:
+
+1. your passkey makes a new smart wallet, with test xlm in it
+2. the page makes an ML-DSA-65 key and gives it to you once, as a recovery file
+3. the wallet gets armed: ML-DSA key is owner, passkey gets 100 xlm a day
+4. passkey pays 60 xlm, then gets refused on-chain for 60 more
+5. you set off the alarm, either trip the canary or lock the passkey by hand
+6. passkey tries again and gets refused
+7. you load the recovery file and the ML-DSA key moves the money to a new wallet that has no passkey
+
+every step links to its tx, and the panel on the side is read from chain. below the drill there's the real canary with a button that redoes its key in your browser and compares it with the live contract.
+
+every visitor gets their own drill canary. a canary only trips once so a shared one would be dead after the first person.
+
+what's behind the page:
+
+- **passkeys are real**, made with smart account kit, which also deploys the wallet. signing for our rules is our own code (`web/src/passkey.ts`), the kit simulates first and we need to send txs that fail
+- **fees**: the page makes a throwaway key and friendbot funds it, that key pays for everything. no sponsor service. openzeppelin's relayer needs an api key, which would be public in a static page
+- **the ML-DSA key** is only in the tab's memory while a step needs it, never in browser storage. reload and it's gone, you load the file again. still, for real money you'd make it on an offline machine and not on a web page
+- wallet address, passkey id and the throwaway fee keys are in localStorage so a reload doesn't lose the drill
+
+`npm run e2e` in `web` does both drills (trip and lock) in your installed chrome with a virtual passkey, on testnet. about 2 min. last saved run with all the txs is in [browser-drill.json](deployments/browser-drill.json).
+
+it's a static site, `npm run build` gives you `dist/`. it has to be on https or localhost for passkeys to work.
+
+## run the fire drill in the terminal
 
 needs node 22.12+, no keys, no rust
 
@@ -79,7 +112,10 @@ till step 3 the passkey can still do everything.
 
 ## whats mocked, and the limits
 
-- the "passkey" is a secp256r1 key in software that makes the same data a real one would. real passkeys and the browser part are not done yet
+- in the terminal drill the "passkey" is a secp256r1 key in software. the browser one uses real passkeys
+- i ran the browser drill in chrome with a virtual authenticator (chrome's own webauthn, but no finger on a sensor). not tried yet with a real touch id, a phone, safari or firefox
+- no hosted link yet, you have to run the page yourself
+- there's no wallet app here, the page is only the drill
 - nobody forged anything in the drill, it uses the published drill key
 - **a silent attacker can spend up to the daily limit, every day, till the canary trips or you lock it.** if they can forge and ignore the bounty, the limit is all that protects you
 - arm a new wallet and move funds in. if an old passkey gave someone a token `approve`, that survives arming, the trip and the lock, and there's no way to list those on-chain. an attacker who had the passkey before arming could also plant a lock that kills the passkey later (funds stay safe)
@@ -123,5 +159,6 @@ stellar keys generate tripwire --network testnet --fund
 
 - `contracts` - the contracts
 - `integration` - attack tests
-- `client` - ts scripts. `fire-drill.ts`, `arm.ts`, `canary-key.ts`
+- `web` - the browser drill
+- `client` - ts scripts, and the signing and arming code the page uses too
 - `deployments` - contract ids and saved runs
