@@ -240,3 +240,7 @@ stellar keys generate tripwire --network testnet --fund
 - `scripts` - deploy, compare the build with testnet, run everything from a fresh clone
 - `deployments` - contract ids and saved runs
 - `examples/full-run` - one whole run with its log
+
+## license
+
+mit, see [LICENSE](LICENSE)
