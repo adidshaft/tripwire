@@ -1,0 +1,133 @@
+{
+  "ranAt": {
+    "canary": "2026-12-25T08:02:33.056Z",
+    "lock": "2026-12-25T08:05:32.343Z"
+  },
+  "site": "https://tripwire-drill.vercel.app",
+  "passkey": "a real one, confirmed on the Touch ID sensor of a Mac",
+  "browser": "Google Chrome 160 on macOS",
+  "canary": [
+    {
+      "name": "Wallet created with your passkey",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/add5751f1dfdb0e3c5f5afe8d854825d8346e46636f2d98406c7bda324bbdd6e"
+    },
+    {
+      "name": "Drill canary deployed",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/66b08db3d270a639e1bebec0d085147f0b863d610b55b0aa32e2c7ee09112299"
+    },
+    {
+      "name": "1,000 test XLM paid in",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/243ed02cc96c67697414bb473b0249a72f0f109d4dc352c9f4f05b5d556d5ea3"
+    },
+    {
+      "name": "Cold key added as owner",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/f904a192bb2ba5366dc0f2301a60eac9c9bbaa7720e077de3d749826e55da15a"
+    },
+    {
+      "name": "Passkey given a 100 XLM daily limit",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/47e7cdfc64adb0417655cbc2021e7a0deb1a5a29df1a5b03825c7cda0dfa58db"
+    },
+    {
+      "name": "Passkey's full access removed, signed by the cold key",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/c0b557c295b0a7a3e5a42931dfea3a6e5f18555a5396a767b8268edb92e0f035"
+    },
+    {
+      "name": "Passkey paid 60 XLM",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/cb84fdb950ba89db6a8936b33b254d32c91c7429dbc817286564461c2efb0b54"
+    },
+    {
+      "name": "Passkey tried 60 XLM more",
+      "outcome": "Refused on-chain: over the daily limit (error 4208)",
+      "tx": "https://stellar.expert/explorer/testnet/tx/aa23fcfacc1bbdfcf7431d79a47a993c99b1181546bcd8f71ab4e0a068cc43d6"
+    },
+    {
+      "name": "Drill canary claimed",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/e8c907ad706a5d451b9ec8b147c950dc2a1e896bd101d32c67e808254e672ca3"
+    },
+    {
+      "name": "Passkey tried 10 XLM",
+      "outcome": "Refused on-chain: canary tripped (error 4205)",
+      "tx": "https://stellar.expert/explorer/testnet/tx/494723de2f7c2909ee81fff67bb75b323670f63111953d838a373213a70c87d9"
+    },
+    {
+      "name": "New wallet made, owned by the cold key alone",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/493616797820019a5fe22363e3158a4fe3aabf498ecf6c358f5cfdfa4aceda69"
+    },
+    {
+      "name": "Cold key moved 940 XLM to the new wallet",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/c850381063535cfedbed9394b103814bb3d3266893106f3378e77a2cce7f86c0"
+    }
+  ],
+  "lock": [
+    {
+      "name": "Wallet created with your passkey",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/1b336066cbec28551e82228680055b4f8d4cdde398a238d5844c3b9192f59155"
+    },
+    {
+      "name": "Drill canary deployed",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/ae2b5ed9bb779e3f377f027c8223b489fcb2a74d865436d9b479690966994533"
+    },
+    {
+      "name": "1,000 test XLM paid in",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/a4b7d2664682bd1537abf024b3145431bfeebbc672aff84f58853f650161d03e"
+    },
+    {
+      "name": "Cold key added as owner",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/6229d876cb993e15b390ce8389783f149cfae8e4b8e18417f0924b00f508b5f9"
+    },
+    {
+      "name": "Passkey given a 100 XLM daily limit",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/f15d6a35d4a2b1e2bf19bc8e7d4bfea71875549871c6bac35caa64f02979e944"
+    },
+    {
+      "name": "Passkey's full access removed, signed by the cold key",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/6058678cd89cf42279fb428ba1aef429d2829c890ab6c7c7ee5cdfbce1c347c0"
+    },
+    {
+      "name": "Passkey paid 60 XLM",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/875f50c6ee9c2a9dc0b443de3e572cc31fc5c0dd07e15eaeb19cfcdce5eba3e9"
+    },
+    {
+      "name": "Passkey tried 60 XLM more",
+      "outcome": "Refused on-chain: over the daily limit (error 4208)",
+      "tx": "https://stellar.expert/explorer/testnet/tx/bc941e2c5c77a5972e90916f90bfe269ec0ffefb5905b9d3c2425134673580e1"
+    },
+    {
+      "name": "Cold key locked the passkey out",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/4b33060f4c74c43f1d7dbfa4398445a8a9135bd1532ad6220107b0248727ef80"
+    },
+    {
+      "name": "Passkey tried 10 XLM",
+      "outcome": "Refused on-chain: locked by the cold key (error 4206)",
+      "tx": "https://stellar.expert/explorer/testnet/tx/c8e315a46f7d68ac06572f1be6f8813a2929708f126f4fc9bba25b2fab52156f"
+    },
+    {
+      "name": "New wallet made, owned by the cold key alone",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/3279a10fcce7310cca11641593b503186d085497d9c64f545ce08b4b85fb0369"
+    },
+    {
+      "name": "Cold key moved 940 XLM to the new wallet",
+      "outcome": "Went through",
+      "tx": "https://stellar.expert/explorer/testnet/tx/3175e96888482407c42b10b2d42e1f754043fa1cd580a19083048f33b7fd5e41"
+    }
+  ]
+}
