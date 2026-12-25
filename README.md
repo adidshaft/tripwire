@@ -30,7 +30,7 @@ not done:
 
 - nothing of ours is on mainnet, and nothing is audited
 - no wallet app, and no button to arm a wallet you already have
-- not tried with a real fingerprint or phone, or in safari or firefox. only chrome with its virtual passkey
+- the browser drill was only tried in chrome on a mac: with touch id, and with chrome's virtual passkey in the tests. not on a phone, windows, safari or firefox
 
 more in [whats mocked, and the limits](#whats-mocked-and-the-limits).
 
@@ -115,6 +115,8 @@ what's behind the page:
 
 `npm run e2e` in `web` runs the scanner over those 27 addresses, then does both drills (trip and lock) in your installed chrome with a virtual passkey, on testnet. about 3 min, `-- --scan` for only the scanner. last saved run with all the txs is in [browser-drill.json](deployments/browser-drill.json).
 
+both drills were also done once on the live site with a real passkey, a finger on touch id (25 dec, chrome on a mac). all 24 txs, 4 of them the refusals: [real-passkey-drill.json](deployments/real-passkey-drill.json).
+
 it's a static site, `npm run build` gives you `dist/`. the hosted one is that folder on vercel, uploaded by hand, so it doesn't update on push. it has to be on https or localhost for passkeys to work.
 
 ## run the fire drill in the terminal
@@ -188,7 +190,7 @@ till step 3 the passkey can still do everything.
 ## whats mocked, and the limits
 
 - in the terminal drill the "passkey" is a secp256r1 key in software. the browser one uses real passkeys
-- i ran the browser drill in chrome with a virtual authenticator (chrome's own webauthn, but no finger on a sensor). not tried yet with a real touch id, a phone, safari or firefox
+- the browser tests use chrome's virtual authenticator, so no finger on a sensor. with a real touch id passkey it's one run per alarm, by hand, in chrome on a mac. phones, windows, safari and firefox not tried
 - there's no wallet app here, the page is only the scanner and the drill
 - nobody forged anything in the drill, it uses the published drill key
 - **a silent attacker can spend up to the daily limit, every day, till the canary trips or you lock it.** if they can forge and ignore the bounty, the limit is all that protects you
