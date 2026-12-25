@@ -38,6 +38,8 @@ more in [whats mocked, and the limits](#whats-mocked-and-the-limits).
 
 nothing to install: **https://tripwire-drill.vercel.app** for the drill (needs a device with a passkey), [/#scan](https://tripwire-drill.vercel.app/#scan) for the scanner (needs nothing).
 
+demo video, about 2 min, filmed with a real touch id: https://x.com/adidshaft/status/2136385836677796049
+
 from a clone. no env variables, no keys, no accounts, the scripts get their own test money from friendbot:
 
 | what | needs | command |
