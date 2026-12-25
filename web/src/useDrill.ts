@@ -66,7 +66,8 @@ export function useDrill() {
     } finally {
       running = false;
       save();
-      await refresh();
+      // The panel should catch up first, but a slow network must not lock the buttons.
+      await Promise.race([refresh(), new Promise((resolve) => setTimeout(resolve, 4_000))]);
       setBusy(undefined);
     }
   };

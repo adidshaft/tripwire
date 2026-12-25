@@ -20,21 +20,31 @@ export { deployments };
 
 export const rpcUrl = "https://soroban-testnet.stellar.org";
 
+/** Nothing came back, or only part of it. An answer that says no is not retried. */
+function unanswered(error: any): boolean {
+  const status = error?.response?.status;
+  if (status !== undefined) return status >= 429;
+  // A failed fetch and a reply that was cut off both end up as a TypeError in the SDK.
+  return Boolean(error?.isAxiosError) || error instanceof TypeError || /timeout of|network/i.test(error?.message ?? "");
+}
+
 /**
  * Testnet RPC that retries when a request gets no answer. Safe for sending too:
  * the network ignores a second copy of the same signed transaction.
  */
-export const server = new Proxy(new rpc.Server(rpcUrl), {
+export const server = new Proxy(new rpc.Server(rpcUrl, { timeout: 20_000 }), {
   get(target, property) {
     const value = Reflect.get(target, property);
     if (typeof value !== "function") return value;
     return async (...args: unknown[]) => {
       for (let attempt = 1; ; attempt++) {
         try {
-          return await value.apply(target, args);
-        } catch (error: any) {
-          const unanswered = error?.isAxiosError && (!error.response || error.response.status >= 429);
-          if (!unanswered || attempt === 5) throw error;
+          const result = await value.apply(target, args);
+          if (result === undefined) throw new TypeError("the reply was cut off");
+          return result;
+        } catch (error) {
+          if (!unanswered(error)) throw error;
+          if (attempt === 5) throw new Error("Failed to fetch from testnet", { cause: error });
           await new Promise((resolve) => setTimeout(resolve, 1_000 * attempt));
         }
       }

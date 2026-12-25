@@ -65,8 +65,9 @@ export function withNonce(resources: Resources, nonce: bigint): Resources {
 
 /** Builds the operation for `call`, authorized by the smart account. */
 export async function signedCall(call: AccountCall): Promise<xdr.Operation> {
-  const { sequence } = await server.getLatestLedger();
-  const expiration = sequence + 720; // about an hour
+  // getLatestLedger would do, but its reply is about 500 KB.
+  const { latestLedger } = await server.getHealth();
+  const expiration = latestLedger + 720; // about an hour
   const invocation = new xdr.InvokeContractArgs({
     contractAddress: new Address(call.contract).toScAddress(),
     functionName: call.fn,
